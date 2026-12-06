@@ -1,0 +1,7 @@
+version: 2
+updates: 1
+team:
+  - id: github-104878922
+    name: panbu2007
+    role: 项目管理者
+    githubUsername: panbu2007
