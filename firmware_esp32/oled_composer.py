@@ -215,43 +215,27 @@ class OledComposer:
             expr = "standby"
         now = time.ticks_ms()
 
-        playing = bool(self.state.get("playing"))
-        if playing or expr == "standby":
-            if face:
-                if face.name != expr and not face.set(expr):
-                    face.set("standby")
-                face._advance()
-                next_idx = face.start + face.frame
-            else:
-                next_idx = -2
-            key = self._panel_key()
-            animated = self._scrolling or bool(self.state.get("rain_overlay"))
-            due = animated and time.ticks_diff(now, self._last_present) >= 40
-            if (self._presented_mode != "panel" or next_idx != self._presented_index
-                    or key != self._last_panel_key or due):
-                self.fb.fill(0)
-                if face:
-                    face.blit(self.fb, 0 if playing else STANDBY_OFFSET_X, 0, compact=playing)
-                self._scrolling = self._draw_panel(now)
-                self.display.present()
-                self._presented_mode = "panel"
-                self._presented_index = face._index if face else -2
-                self._last_panel_key = key
-                self._last_present = now
-            return
-
         if face:
             if face.name != expr and not face.set(expr):
+                expr = "standby"
                 face.set("standby")
             face._advance()
             next_idx = face.start + face.frame
-            if self._presented_mode != "full" or next_idx != self._presented_index:
-                if face.blit(self.fb, 0, 0):
-                    self.display.present()
-                    self._presented_mode = "full"
-                    self._presented_index = face._index
-                    self._last_present = now
-        elif self._presented_mode != "empty":
+        else:
+            next_idx = -2
+        compact = expr != "standby"
+        mode = "compact" if compact else "standby"
+        key = self._panel_key()
+        animated = self._scrolling or bool(self.state.get("rain_overlay"))
+        due = animated and time.ticks_diff(now, self._last_present) >= 40
+        if (self._presented_mode != mode or next_idx != self._presented_index
+                or key != self._last_panel_key or due):
             self.fb.fill(0)
+            if face:
+                face.blit(self.fb, 0 if compact else STANDBY_OFFSET_X, 0, compact=compact)
+            self._scrolling = self._draw_panel(now)
             self.display.present()
-            self._presented_mode = "empty"
+            self._presented_mode = mode
+            self._presented_index = face._index if face else -2
+            self._last_panel_key = key
+            self._last_present = now

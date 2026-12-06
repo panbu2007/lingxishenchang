@@ -379,7 +379,8 @@ def capture_scene(machine, clock, monkeypatch):
 
 
 @pytest.mark.parametrize("from_camera", [True, False], ids=["camera-candidate", "manual-candidate"])
-def test_none_holds_activity_and_only_clears_camera_candidate(machine, clock, capture_scene, from_camera):
+def test_daily_none_holds_activity_and_only_clears_camera_candidate(machine, clock, capture_scene, from_camera):
+    asyncio.run(machine.handle(s.client_adapter.validate_python({"type": "MODE_SWITCH", "payload": {"mode": "PROD_MODE"}})))
     machine.confirm(s.Activity.GAMING)
     machine.candidate(s.Activity.CODING, from_camera=from_camera)
     since = machine.gate.since
@@ -618,15 +619,24 @@ def test_oled_composer_defaults_to_standby_without_roboeyes(monkeypatch):
                 columns = 32 + (np.arange(64) * 2 + 1) * 72 // 128
                 np.testing.assert_array_equal(block[:, :64], source[:, columns])
                 np.testing.assert_array_equal(block[:, 64:], panel)
-        composer.apply({"playing": False, "taffy": "smile", "taffy_elapsed_ms": 0})
+        composer.apply({"playing": False, "taffy": "smile", "taffy_elapsed_ms": 0, "toast": ""})
         composer.update()
         smile_offset = catalog.start_of("smile") * catalog.FRAME_BYTES
+        smile_source = np.frombuffer(packed[smile_offset:smile_offset + 1024], np.uint8).reshape(8, 128)
+        paused_block = np.frombuffer(presented[-1], np.uint8).reshape(8, 128)
+        columns = 32 + (np.arange(64) * 2 + 1) * 72 // 128
         assert composer.state["taffy"] == "smile"
-        assert presented[-1] == packed[smile_offset:smile_offset + 1024]
+        np.testing.assert_array_equal(paused_block[:, :64], smile_source[:, columns])
+        assert screen_fb.pixel(67, 8) == 1 and screen_fb.pixel(69, 8) == 0 and screen_fb.pixel(71, 8) == 1
+        assert sum(screen_fb.pixel(x, y) for y in range(19, 35) for x in range(66, 126)) > 40
+        assert screen_fb.pixel(86, 43) == 1
 
         composer.apply({"taffy": "none"})
         composer.update()
         assert composer.state["taffy"] == "standby"
+        for y in range(64):
+            for x in range(56):
+                assert screen_fb.pixel(x, y) == standby_fb.pixel(x + 35, y)
         assert screen_fb.pixel(86, 43) == 1
     finally:
         if composer._taffy:

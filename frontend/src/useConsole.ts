@@ -6,6 +6,7 @@ export function useConsole() {
   const [state, setState] = useState<Snapshot>();
   const [library, setLibrary] = useState<Library>();
   const [logs, setLogs] = useState<Log[]>([]);
+  const lastFeedReset = useRef<string | undefined>(undefined);
   const [online, setOnline] = useState(false);
   const [notice, setNotice] = useState("");
   const [engine] = useState(() => new WebAudioEngine());
@@ -122,6 +123,12 @@ export function useConsole() {
           delay = 400;
         } else if (message.type === "BRAIN_LOG") {
           const log = message.payload;
+          // Older servers replay the reset confirmation inline with their recent logs.
+          if (log.feed_reset_id || (log.brain === "SLOW_BRAIN" && log.message === "出厂先验已恢复 · 工作记忆与手势表已清空")) {
+            if (!log.feed_reset_id || log.feed_reset_id !== lastFeedReset.current) setLogs([]);
+            lastFeedReset.current = log.feed_reset_id;
+            return;
+          }
           setLogs((previous) =>
             previous.some((l) => l.timestamp === log.timestamp && l.message === log.message)
               ? previous

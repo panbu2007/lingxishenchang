@@ -170,6 +170,7 @@ class AudioLibrary(Contract):
     profiles: list[AudioProfile]
     ambient: list[AmbientLayer]
     ambient_tracks: list[Track] = Field(default_factory=list)
+    removed_tracks: list[Track] = Field(default_factory=list)
 
 
 class SystemStateSnapshot(MemoryState):
@@ -189,6 +190,8 @@ class SystemStateSnapshot(MemoryState):
     hand_stability: Fraction = 0
     reflex_match_score: Fraction = 0
     vlm_status: str = "no_key"
+    vlm_manual_status: Literal["idle", "queued", "analyzing"] = "idle"
+    vlm_last_result: str | None = None
     encoder_press_revision: int = 0
     esp32: Esp32Telemetry
     serial_connected: bool = False
@@ -258,6 +261,7 @@ class BrainLogPayload(Contract):
     brain: Brain
     timestamp: str
     message: str
+    feed_reset_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class SpectrumPayload(Contract):
@@ -275,6 +279,14 @@ class PlayTrackPayload(Contract):
     track_url: str | None = Field(default=None, max_length=512)
 
 
+class RemoveTrackPayload(Contract):
+    track_url: str = Field(min_length=1, max_length=512, pattern=r"\S")
+
+
+class RestoreTracksPayload(Contract):
+    track_url: str | None = Field(default=None, min_length=1, max_length=512, pattern=r"\S")
+
+
 class SetPlayingPayload(Contract):
     playing: bool = Field(strict=True)
 
@@ -284,6 +296,7 @@ RequestId = Annotated[str, Field(min_length=1, max_length=64)]
 
 class UtterancePayload(Contract):
     text: str = Field(min_length=1, max_length=512, pattern=r"\S")
+    pair_gesture: bool = Field(default=True, strict=True)
 
 
 class ModePayload(Contract):
@@ -338,6 +351,16 @@ class PlayTrack(Contract):
     payload: PlayTrackPayload
 
 
+class RemoveTrack(Contract):
+    type: Literal["REMOVE_TRACK"] = "REMOVE_TRACK"
+    payload: RemoveTrackPayload
+
+
+class RestoreTracks(Contract):
+    type: Literal["RESTORE_TRACKS"] = "RESTORE_TRACKS"
+    payload: RestoreTracksPayload = Field(default_factory=RestoreTracksPayload)
+
+
 class SetPlaying(Contract):
     type: Literal["SET_PLAYING"] = "SET_PLAYING"
     payload: SetPlayingPayload
@@ -365,7 +388,8 @@ class BrainLog(Contract):
     payload: BrainLogPayload
 
 
-ClientMessage = Annotated[MockInject | ModeSwitch | ResetPriors | SpectrumFrame | TrackEvent | PlayTrack | SetPlaying |
-                          UserUtterance | CameraControl | SceneCapture, Field(discriminator="type")]
+ClientMessage = Annotated[MockInject | ModeSwitch | ResetPriors | SpectrumFrame | TrackEvent | PlayTrack |
+                          RemoveTrack | RestoreTracks | SetPlaying | UserUtterance | CameraControl | SceneCapture,
+                          Field(discriminator="type")]
 ServerMessage = Annotated[SnapshotMessage | AudioCommand | BrainLog, Field(discriminator="type")]
 client_adapter = TypeAdapter(ClientMessage)

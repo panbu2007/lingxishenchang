@@ -62,7 +62,7 @@ export function decodeTaffy(bytes: Uint8Array, frame: number, image: ImageData, 
     for (let x = 0; x < WIDTH; x++) {
       // Same source columns as the firmware's 64px playback portrait.
       const sx = layout === "playing" ? 32 + Math.floor((2 * x + 1) * 72 / 128) : x + (layout === "standby" ? 35 : 0);
-      const lit = (layout !== "playing" || x < 64) && sx < WIDTH && (bytes[page + sx] & bit) !== 0;
+      const lit = (layout === "full" || x < 64) && sx < WIDTH && (bytes[page + sx] & bit) !== 0;
       image.data.set(lit ? INK : BLACK, (y * WIDTH + x) * 4);
     }
   }

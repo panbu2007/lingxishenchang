@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import get_args
 
 from dotenv import dotenv_values
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
 from .profile_migration import LEGACY_PROFILE_IDS
 from .schemas import AmbientId, DriverMode, ProfileId, TransitionMode
@@ -30,6 +30,7 @@ class Settings(BaseModel):
     LOCAL_ASR_BASE: str = ""
     LOCAL_ASR_MODEL: str = "Qwen/Qwen3-ASR-0.6B"
     LOCAL_ASR_TIMEOUT_S: float = Field(default=120, gt=0, allow_inf_nan=False)
+    ASR_MIN_DB: float | None = Field(default=None, ge=-90, le=0)
     ESP32_SERIAL_PORT: str = "AUTO"
     ESP32_BAUDRATE: int = Field(default=115200, gt=0)
     OLED_DRIVER_MODE: DriverMode = "SPI_7PIN"
@@ -38,6 +39,11 @@ class Settings(BaseModel):
     DEFAULT_TRANSITION_MODE: TransitionMode = TransitionMode.DEMO_MODE
     NETEASE_MUSIC_U: SecretStr = SecretStr("")
     netease_playlists: dict[ProfileId | AmbientId, int] = Field(default_factory=dict)
+
+    @field_validator("ASR_MIN_DB", mode="before")
+    @classmethod
+    def _blank_min_db(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
 
     def camera_source(self) -> str | int:
         name = self.MACOS_CAMERA_NAME.strip()

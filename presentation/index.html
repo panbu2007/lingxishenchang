@@ -24,7 +24,7 @@
       --stage-w: 1920px;
       --stage-h: 1080px;
       --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-      --font-mono: "JetBrains Mono", "SF Mono", "Bahnschrift", "Consolas", monospace;
+      --font-mono: "JetBrains Mono", "SF Mono", "Bahnschrift", "Consolas", "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
     }
 
     * {
@@ -43,22 +43,24 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Fixed 16:9 Viewport Wrapper */
+    /* Fixed 16:9 Viewport Wrapper (Zero Flex Shrink on <1920px Screens) */
     .viewport {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: #1B1C20;
+      overflow: hidden;
     }
 
     .deck-stage {
-      position: relative;
+      position: absolute;
+      left: 50%;
+      top: 50%;
       width: var(--stage-w);
       height: var(--stage-h);
+      flex-shrink: 0;
       background: var(--bg-canvas);
       transform-origin: center center;
+      transform: translate(-50%, -50%) scale(1);
       box-shadow: 0 28px 90px rgba(0, 0, 0, 0.45);
       overflow: hidden;
     }
@@ -80,23 +82,25 @@
       inset: 0;
       width: var(--stage-w);
       height: var(--stage-h);
-      padding: 68px 88px 82px;
+      padding: 64px 88px 80px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translateY(10px);
-      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
+      transform: none;
       z-index: 1;
+    }
+
+    body.transitions-ready .slide {
+      transition: opacity 0.22s ease, visibility 0.22s ease;
     }
 
     .slide.active {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transform: translateY(0);
       z-index: 2;
     }
 
@@ -134,25 +138,12 @@
     }
 
     .takeaway-title {
-      font-size: 52px;
+      font-size: 48px;
       font-weight: 800;
-      line-height: 1.22;
+      line-height: 1.24;
       letter-spacing: -0.02em;
       color: var(--ink-primary);
-      max-width: 1520px;
-    }
-
-    .timing-pill {
-      flex-shrink: 0;
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: var(--bg-muted);
-      border: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      white-space: nowrap;
+      max-width: 1744px;
     }
 
     /* Common Surface & Typography Primitives (Body >= 24px, Label >= 16px) */
@@ -197,6 +188,8 @@
       font-family: var(--font-mono);
       font-size: 18px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .badge-orange {
@@ -256,8 +249,8 @@
 
     .slot-badge {
       position: absolute;
-      right: 14px;
-      bottom: 14px;
+      right: 16px;
+      top: 16px;
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border-strong);
@@ -271,6 +264,7 @@
       gap: 8px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
       z-index: 4;
+      white-space: nowrap;
       transition: opacity 0.2s;
     }
 
@@ -331,6 +325,7 @@
     /* ================= SLIDE 1: HERO COVER ================= */
     .s1-layout {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 1.12fr 0.88fr;
       gap: 64px;
@@ -443,89 +438,74 @@
       z-index: 5;
     }
 
-    /* ================= SLIDE 2: STEELMAN PAIN POINTS ================= */
+    /* ================= SLIDE 2: REAL PAIN POINTS ================= */
     .s2-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 32px;
+      gap: 34px;
       flex: 1;
-      margin-bottom: 28px;
+      min-height: 0;
     }
 
     .s2-col {
       background: var(--bg-surface);
       border: 1.5px solid var(--border-hairline);
-      border-radius: 22px;
-      padding: 30px 32px;
+      border-radius: 24px;
+      padding: 36px 36px 32px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 6px 24px rgba(20, 21, 24, 0.03);
+      box-shadow: 0 8px 28px rgba(20, 21, 24, 0.035);
     }
 
-    .steelman-good {
-      background: var(--accent-green-soft);
-      border: 1px solid rgba(14, 124, 85, 0.2);
-      border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 24px;
-    }
-
-    .steelman-good-label {
-      font-size: 18px;
-      font-weight: 750;
-      color: var(--accent-green);
-      margin-bottom: 6px;
-    }
-
-    .steelman-good-text {
-      font-size: 21px;
-      line-height: 1.45;
-      color: #1F3A31;
-    }
-
-    .pain-core-title {
-      font-size: 31px;
-      font-weight: 800;
-      line-height: 1.32;
-      color: var(--ink-primary);
-      margin-bottom: 16px;
-    }
-
-    .pain-scene-tag {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border-hairline);
-      font-size: 20px;
-      font-weight: 650;
-      color: var(--accent-orange);
-    }
-
-    .s2-boundary-bar {
-      background: #181A1F;
-      color: #F8FAFC;
-      border-radius: 20px;
-      padding: 22px 34px;
+    .pain-num-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 32px;
-      flex-shrink: 0;
+      margin-bottom: 24px;
     }
 
-    .s2-boundary-text {
-      font-size: 24px;
+    .pain-index {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+      border: 1px solid rgba(223, 75, 18, 0.2);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .pain-context-chip {
+      font-size: 18px;
+      font-weight: 650;
+      color: var(--ink-muted);
+    }
+
+    .pain-core-title {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.34;
+      color: var(--ink-primary);
+      margin-bottom: 20px;
+    }
+
+    .pain-scene-tag {
+      margin-top: 26px;
+      padding: 16px 20px;
+      background: var(--bg-muted);
+      border-radius: 14px;
+      border-left: 4px solid var(--accent-orange);
+      font-size: 20px;
+      font-weight: 650;
+      color: var(--ink-primary);
       line-height: 1.45;
-      color: #E2E8F0;
-    }
-
-    .s2-boundary-text strong {
-      color: #FFFFFF;
     }
 
     /* ================= SLIDE 3: HARDWARE ANATOMY ================= */
     .s3-anatomy {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 0.92fr 1.16fr 0.92fr;
       gap: 32px;
@@ -605,6 +585,7 @@
     /* ================= SLIDE 4: 3-ACT EXPERIENCE STORYBOARD ================= */
     .s4-storyboard {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 32px;
@@ -649,98 +630,163 @@
       padding: 14px 18px;
       border-radius: 12px;
       background: var(--bg-muted);
-      font-size: 20px;
+      font-size: 19.5px;
       font-weight: 650;
       color: var(--ink-primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
 
-    /* ================= SLIDE 5: DUAL-CHANNEL ARCHITECTURE & PRIVACY ================= */
-    .s5-layout {
+    /* ================= SLIDE 5: BRAIN-INSPIRED PIPELINE ARCHITECTURE ================= */
+    .s5-pipeline {
       flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: 1.38fr 0.62fr;
-      gap: 34px;
+      grid-template-columns: 0.74fr 34px 1.62fr 34px 0.84fr 34px 0.76fr;
+      gap: 10px;
       align-items: stretch;
     }
 
-    .s5-lanes {
-      display: flex;
-      flex-direction: column;
-      gap: 26px;
-      justify-content: space-between;
-    }
-
-    .s5-lane {
+    .pipe-col {
       background: var(--bg-surface);
       border: 1.5px solid var(--border-hairline);
       border-radius: 22px;
-      padding: 28px 32px;
-      flex: 1;
+      padding: 24px 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow: 0 6px 22px rgba(20, 21, 24, 0.03);
     }
 
-    .s5-lane.fast {
-      border-left: 8px solid var(--accent-green);
+    .pipe-col-head {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-bottom: 6px;
     }
 
-    .s5-lane.slow {
-      border-left: 8px solid var(--accent-orange);
+    .pipe-col-sub {
+      font-size: 17px;
+      color: var(--ink-muted);
+      font-weight: 650;
+      margin-bottom: 16px;
     }
 
-    .s5-flow-nodes {
-      display: grid;
-      grid-template-columns: 1fr 36px 1fr 36px 1.1fr;
-      align-items: center;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .s5-node {
+    .pipe-item {
       background: var(--bg-muted);
       border: 1px solid var(--border-hairline);
       border-radius: 14px;
       padding: 16px 18px;
     }
 
-    .s5-node-title {
-      font-size: 22px;
-      font-weight: 750;
+    .pipe-item-title {
+      font-size: 20px;
+      font-weight: 760;
       color: var(--ink-primary);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
-    .s5-node-desc {
-      font-size: 19px;
+    .pipe-item-desc {
+      font-size: 17.5px;
       line-height: 1.42;
       color: var(--ink-secondary);
     }
 
-    .s5-arrow {
-      text-align: center;
+    .pipe-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-mono);
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 800;
       color: var(--ink-muted);
     }
 
-    .s5-console-card {
-      background: var(--bg-surface);
-      border: 1.5px solid var(--border-hairline);
-      border-radius: 22px;
-      padding: 26px;
+    .dual-brain-wrap {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brain-tier {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 20px;
+      padding: 20px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 6px 22px rgba(20, 21, 24, 0.03);
+    }
+
+    .brain-tier.sys1 {
+      border-top: 6px solid var(--accent-green);
+    }
+
+    .brain-tier.sys2 {
+      border-top: 6px solid var(--accent-orange);
+    }
+
+    .brain-cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 10px 0;
+    }
+
+    .brain-mini-card {
+      background: var(--bg-muted);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+
+    .brain-mini-card h4 {
+      font-size: 18.5px;
+      font-weight: 760;
+      color: var(--ink-primary);
+      margin-bottom: 5px;
+      white-space: nowrap;
+    }
+
+    .brain-mini-card p {
+      font-size: 16.5px;
+      line-height: 1.4;
+      color: var(--ink-secondary);
+    }
+
+    .brain-potential {
+      font-size: 16.5px;
+      font-weight: 650;
+      padding: 8px 14px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brain-bridge {
+      background: #181A1F;
+      color: #F8FAFC;
+      border-radius: 12px;
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 17px;
+      font-weight: 650;
+      flex-shrink: 0;
     }
 
     /* ================= SLIDE 6: MEMORY GRAPH & GESTURE GATE ================= */
     .s6-split {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 1.08fr 0.92fr;
       gap: 34px;
@@ -788,6 +834,7 @@
     /* ================= SLIDE 7: STANDALONE VALUE & MASS PRODUCTION ================= */
     .s7-split {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 0.96fr 1.04fr;
       gap: 36px;
@@ -845,6 +892,7 @@
 
     .s8-bottom {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
       gap: 34px;
@@ -998,32 +1046,76 @@
         size: 1920px 1080px;
         margin: 0;
       }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       html, body {
         width: 1920px;
         height: auto;
-        background: #fff;
+        background: var(--bg-canvas);
         overflow: visible;
+        counter-reset: slide-counter;
       }
       .viewport {
         position: static;
         display: block;
-        background: #fff;
+        background: var(--bg-canvas);
+        overflow: visible;
       }
       .deck-stage {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
         transform: none !important;
         width: 1920px;
         height: auto;
         box-shadow: none;
+        overflow: visible;
+      }
+      .deck-stage::before {
+        display: none !important;
       }
       .slide {
         position: relative;
+        width: 1920px;
+        height: 1080px;
         opacity: 1 !important;
         visibility: visible !important;
         pointer-events: auto !important;
         transform: none !important;
         page-break-after: always;
         break-after: page;
-        background: var(--bg-canvas);
+        page-break-inside: avoid;
+        break-inside: avoid;
+        background-color: var(--bg-canvas);
+        background-image: radial-gradient(rgba(20, 21, 24, 0.055) 1px, transparent 1px);
+        background-size: 28px 28px;
+        counter-increment: slide-counter;
+        overflow: hidden;
+      }
+      .slide:last-of-type {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .slide::before {
+        content: "SynapBox · 灵犀声场 | 2026 济客松 S1 决赛答辩";
+        position: absolute;
+        left: 88px;
+        bottom: 28px;
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+      .slide::after {
+        content: "0" counter(slide-counter) " / 08";
+        position: absolute;
+        right: 88px;
+        bottom: 28px;
+        font-family: var(--font-mono);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink-muted);
       }
       .deck-hud, .overview-wall, .stage-page-num, .stage-brand-foot, .slot-badge {
         display: none !important;
@@ -1047,20 +1139,22 @@
             <span>2026 济客松 S1 · 类脑智能及其应用</span>
           </div>
           <h1 class="s1-brand">SynapBox</h1>
-          <div class="s1-cn-name">灵犀声场 · 类脑个人桌面音箱</div>
+          <div class="s1-cn-name">灵犀声场 · 类脑自适应智能音箱</div>
           <p class="s1-pitch">
             看得见你在做什么、记得住你的听歌习惯、<br/>
-            看一眼比个手势就能控音的书桌声学伴侣。
+            比个手势就能交互控制的个人空间声学伴侣。
           </p>
           <div class="s1-tracks">
-            <span class="s1-track-pill">方向 01 · 无指令主动感知</span>
-            <span class="s1-track-pill">方向 02 · 可演化个体记忆</span>
-            <span class="s1-track-pill">方向 04 · 日常音箱二次进化</span>
+            <span class="s1-track-pill" style="border-color:rgba(223,75,18,0.35); background:var(--accent-orange-soft); color:var(--ink-primary);">
+              <strong style="color:var(--accent-orange);">方向 04 · 类脑学习与智能物件</strong>
+              <span style="margin:0 10px; color:var(--border-strong);">|</span>
+              <span>传统音箱的感知、记忆与手势学习进化</span>
+            </span>
           </div>
           <div class="s1-team-box">
             <div>
-              <strong style="color:var(--ink-primary)">参赛团队：</strong>
-              <span class="editable-hint" contenteditable="true" spellcheck="false">[点击填写队名 · 成员姓名与分工]</span>
+              <strong style="color:var(--ink-primary)">参赛队伍：</strong>
+              <span class="editable-hint" contenteditable="true" spellcheck="false">济你太美 潘布 贺科铭</span>
             </div>
           </div>
         </div>
@@ -1083,173 +1177,76 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 2: 真实痛点与边界 ==================== -->
-    <section class="slide" data-title="书桌听音的三处真实卡壳">
+    <!-- ==================== SLIDE 2: 真实痛点 ==================== -->
+    <section class="slide" data-title="日常空间听音的三大痛点">
       <div class="slide-header">
         <div>
-          <div class="section-tag">问题定义 · 从真实书桌体验出发</div>
-          <h2 class="takeaway-title">音乐 App 和语音音箱都很好用，但在个人书桌上仍有三处卡壳</h2>
+          <div class="section-tag">问题定义 · 个人空间听音的真实体验瓶颈</div>
+          <h2 class="takeaway-title">音乐软件与语音音箱虽已普及，但在日常房间听音中仍有三处明显断层</h2>
         </div>
-        <div class="timing-pill">0:10 – 0:30</div>
+        <div class="timing-pill" style="display:none"></div>
       </div>
 
       <div class="s2-grid">
-        <!-- Col 1 -->
+        <!-- Pain 1 -->
         <div class="s2-col">
           <div>
-            <div class="steelman-good">
-              <div class="steelman-good-label">现有流媒体已做好</div>
-              <div class="steelman-good-text">网易云与 Spotify 的每日推荐、私人漫游已经很懂你的历史听歌口味。</div>
+            <div class="pain-num-row">
+              <span class="pain-index">痛点 01 · 空间感知缺失</span>
+              <span class="pain-context-chip">流媒体软件</span>
             </div>
-            <h3 class="pain-core-title">换件事做，还得停下来手动翻找歌单</h3>
+            <h3 class="pain-core-title">房间环境与人的状态变了，音乐却不会跟着变</h3>
             <p class="body-text">
-              手机看不到你刚拿起了<strong>纸质书本</strong>还是<strong>游戏手柄</strong>。同一个人在看书演算、敲代码、打游戏时需要的音乐截然不同，每次切换状态都要打断手头动作去换歌。
+              推荐算法很懂你的历史口味，却感知不到<strong>此刻房间里的真实状态</strong>：从专心看书切到握柄游戏、从白天工作到深夜关灯休息，每次转换状态都得自己分神去翻找不同歌单。
             </p>
           </div>
-          <div class="pain-scene-tag">缺口：缺少当前桌面的物理状态输入</div>
+          <div class="pain-scene-tag">核心症结：数字音乐软件隔绝于物理空间与人体状态之外</div>
         </div>
 
-        <!-- Col 2 -->
+        <!-- Pain 2 -->
         <div class="s2-col">
           <div>
-            <div class="steelman-good">
-              <div class="steelman-good-label">按键与语音已做好</div>
-              <div class="steelman-good-text">手在键盘上按空格最快；平时找歌喊一句语音助手也很顺手。</div>
+            <div class="pain-num-row">
+              <span class="pain-index">痛点 02 · 唤醒回合损耗</span>
+              <span class="pain-context-chip">语音智能音箱</span>
             </div>
-            <h3 class="pain-core-title">有些时刻，既腾不出手、也不方便出声</h3>
+            <h3 class="pain-core-title">唤醒词“一问一答”耗时耗神，直接打断专注状态</h3>
             <p class="body-text">
-              突然接起电话起身走到桌边、室友或导师推门进来交谈、或是双手正握着手柄时，<strong>对着空气喊唤醒词尴尬且打断对话</strong>，伸手找实体暂停键又够不着。
+              沉浸阅读或思考时只想切首歌、压低音量或暂停，传统语音助手却要求<strong>“喊唤醒词 → 等回应 → 说指令 → 听播报”</strong>，一来一回的延迟与语言组织瞬间打断心流。
             </p>
           </div>
-          <div class="pain-scene-tag">缺口：缺少远距离、零发声的即时控音手段</div>
+          <div class="pain-scene-tag">核心症结：高频微调操作缺乏零等待、低注意力消耗的交互方式</div>
         </div>
 
-        <!-- Col 3 -->
+        <!-- Pain 3 -->
         <div class="s2-col">
           <div>
-            <div class="steelman-good">
-              <div class="steelman-good-label">客厅音箱已做好</div>
-              <div class="steelman-good-text">家庭智能音箱在厨房、客厅播报天气、闹钟与百科非常实用。</div>
+            <div class="pain-num-row">
+              <span class="pain-index">痛点 03 · 静态规则死板</span>
+              <span class="pain-context-chip">传统情景歌单</span>
             </div>
-            <h3 class="pain-core-title">书桌前已有手机电脑，不需要音箱陪聊</h3>
+            <h3 class="pain-core-title">场景标签千人一面，记不住不同情境下的个人习惯</h3>
             <p class="body-text">
-              眼前就是大屏幕，把大模型塞进桌面音箱做多轮闲聊反而啰嗦分心。书桌音箱只该<strong>听懂点歌调音、管好何时安静</strong>，把听觉空间还给声音本身。
+              有人看书需要乐队人声提神，有人看书只想保持安静；固定预设规则<strong>无法从你每次纠偏、秒切跳歌与昼夜光照变化中自我调整</strong>，始终需要人去迁就机器。
             </p>
           </div>
-          <div class="pain-scene-tag">原则：克制功能边界，只做纯粹声学伴侣</div>
-        </div>
-      </div>
-
-      <div class="s2-boundary-bar">
-        <div class="s2-boundary-text">
-          <strong>显式产品边界验证：</strong>对它说“今天上海天气怎么样？”或算术百科，音箱<strong>绝不开口播报</strong>，仅以低音和弦与困惑像素表情示意越界。
-        </div>
-        <div class="oled-chip" style="padding:6px 14px; flex-shrink:0;">
-          <img src="assets/dizzy.gif" alt="越界拒答表情" style="height:48px;" />
-          <span style="font-size:17px; font-weight:650; color:#E2E8F0;">越界提问 → 静默拒答</span>
+          <div class="pain-scene-tag">核心症结：缺少随显式表达与隐式习惯持续演化的个体记忆</div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 3: 产品形态与硬件解剖 ==================== -->
-    <section class="slide" data-title="产品形态与硬件结构设计">
+    <!-- ==================== SLIDE 3: 核心功能解法（1:1回应三大痛点） ==================== -->
+    <section class="slide" data-title="三大类脑能力回应痛点">
       <div class="slide-header">
         <div>
-          <div class="section-tag">硬件形态 · 日常器物的类脑二次进化</div>
-          <h2 class="takeaway-title">保留传统音箱的旋钮与好声音，加上视觉、光感和一块会回应你的像素屏</h2>
-        </div>
-        <div class="timing-pill">0:30 – 0:50</div>
-      </div>
-
-      <div class="s3-anatomy">
-        <!-- Left: Inputs -->
-        <div class="s3-side-stack">
-          <div class="s3-callout">
-            <div class="s3-callout-head">
-              <span class="s3-callout-title">顶部滚花旋钮 &amp; 金属触片</span>
-              <span class="mono-badge badge-green">盲操输入</span>
-            </div>
-            <p class="body-text" style="font-size:22px;">
-              无级旋转调音量、按压唤醒收音；单击暂停，双击切歌（开播 15 秒内早切自动扣减当前曲风权重）。
-            </p>
-          </div>
-
-          <div class="s3-callout">
-            <div class="s3-callout-head">
-              <span class="s3-callout-title">板载光敏电阻护眼反射</span>
-              <span class="mono-badge badge-amber">环境包络</span>
-            </div>
-            <p class="body-text" style="font-size:22px;">
-              关灯瞬间 ESP32 直接将屏幕对比度下调防刺眼，同时通知记忆系统切换到夜间柔和曲风。
-            </p>
-          </div>
-
-          <div class="s3-callout">
-            <div class="s3-callout-head">
-              <span class="s3-callout-title">广角镜头 &amp; 免螺丝一体箱体</span>
-              <span class="mono-badge badge-orange">4 件快打</span>
-            </div>
-            <p class="body-text" style="font-size:22px;">
-              占地仅 142×100mm，支持 -25°~+15° 俯仰调节拍桌面或站姿；背部有线直连避开百人会场无线干扰。
-            </p>
-          </div>
+          <div class="section-tag">核心解法 · 坚守纯粹声学边界（不陪聊不播百科，专注空间声音与交互）</div>
+          <h2 class="takeaway-title">主动感知房间状态、从伴随动作学会无声手势、随日常反馈演化个人记忆</h2>
         </div>
 
-        <!-- Center: Hardware Exploded / Real Photo -->
-        <div class="s3-center-stage">
-          <div class="photo-slot has-default" data-slot="s3-hardware" style="flex:1; width:100%;">
-            <img class="slot-img contain" src="assets/speaker_exploded_light.png" alt="4件套免螺丝结构拆解" />
-            <div class="slot-badge">点击或拖入硬件特写照 · 当前为 4 件免支撑拆解图</div>
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 8px 2px; font-size:19px; color:var(--ink-secondary); font-weight:600;">
-            <span>博朗 SK-4 致敬布局：左声盘 · 右控台</span>
-            <span style="font-family:var(--font-mono); color:var(--ink-muted);">ESP32-S3-N16R8 · SSD1309 SPI</span>
-          </div>
-        </div>
-
-        <!-- Right: Outputs -->
-        <div class="s3-side-stack">
-          <div class="s3-callout">
-            <div class="s3-callout-head">
-              <span class="s3-callout-title">朝天声盘 &amp; 电台级双轨混音</span>
-              <span class="mono-badge badge-orange">声学本位</span>
-            </div>
-            <p class="body-text" style="font-size:22px;">
-              切歌采用 1.5 秒双音轨交叉淡入淡出，支持一句话叠加独立循环的窗外雨声与壁炉柴火声。
-            </p>
-          </div>
-
-          <div class="s3-callout" style="flex:1.35;">
-            <div class="s3-callout-head">
-              <span class="s3-callout-title">2.42 寸 OLED 频谱与像素反馈</span>
-              <span class="mono-badge badge-green">128×64</span>
-            </div>
-            <p class="body-text" style="font-size:22px;">
-              同步滚动中文歌名、跳动 6 段实时数字频谱，内置 13 套共 208 帧像素表情回应每一次操作：
-            </p>
-            <div class="taffy-strip">
-              <div class="taffy-mini"><img src="assets/love.gif" alt="记住喜好" /><span>记住喜好</span></div>
-              <div class="taffy-mini"><img src="assets/pout.gif" alt="早切委屈" /><span>早切降权</span></div>
-              <div class="taffy-mini"><img src="assets/ok.gif" alt="学会手势" /><span>学会手势</span></div>
-              <div class="taffy-mini"><img src="assets/shush.gif" alt="静音锁定" /><span>嘘·静音</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 4: 核心交互三幕分镜 ==================== -->
-    <section class="slide" data-title="核心交互体验三幕分镜">
-      <div class="slide-header">
-        <div>
-          <div class="section-tag">实机交互闭环 · 预留现场实拍图位</div>
-          <h2 class="takeaway-title">不用背口令：看动作自动配乐、一句话改掉默认习惯、边说边比划教会手势</h2>
-        </div>
-        <div class="timing-pill">0:50 – 1:25</div>
       </div>
 
       <div class="s4-storyboard">
-        <!-- Act 1 -->
+        <!-- Solution 1 -> Pain 1 -->
         <div class="s4-act">
           <div>
             <div class="photo-slot s4-photo" data-slot="s4-act1">
@@ -1265,27 +1262,56 @@
                   <circle cx="127" cy="44" r="3.5" fill="#141518"/>
                   <circle cx="133" cy="52" r="3.5" fill="#DF4B12"/>
                 </svg>
-                <div class="slot-hint-title">[实拍图位 1] 拿起纸质书 ↔ 换握游戏手柄</div>
-                <div class="slot-hint-sub">点击或拖入现场照片替换（展示书桌道具切换与音箱同框）</div>
+                <div class="slot-hint-title">[实拍图位 1] 阅读 / 游戏 / 休息与房间明暗切换</div>
+                <div class="slot-hint-sub">点击或拖入现场实拍照片替换</div>
               </div>
               <div class="slot-badge">点击替换实拍图</div>
             </div>
             <div class="s4-step-header">
-              <span class="s4-step-num">STEP 01 · 主动感知</span>
-              <span style="font-size:19px; color:var(--ink-muted); font-weight:600;">无指令伴随</span>
+              <span class="s4-step-num">回应痛点 01 · 空间感知</span>
+              <span style="font-size:18px; color:var(--ink-muted); font-weight:650;">无指令主动伴随</span>
             </div>
-            <h3 class="card-title">看你在做什么，自动匹配曲风</h3>
-            <p class="body-text" style="font-size:22px;">
-              拿起书本响起古典钢琴，换上手柄平滑切入高燃电子乐。<strong>日常模式需稳定 35 秒才更新“下一首队列”</strong>，端杯喝水不乱切，听歌到一半绝不腰斩。
+            <h3 class="card-title">感知房间活动与明暗，平滑过渡配乐</h3>
+            <p class="body-text" style="font-size:21px;">
+              识别阅读、办公、游戏、靠椅休息及房间开关灯状态自动配乐。<strong>日常模式经 35 秒稳态确认后才更新“下一首队列”</strong>，起身倒水不误切，当前歌曲不腰斩。
             </p>
           </div>
           <div class="s4-footer-metric">
-            <span>展台提供 3.5 秒极速演示档开关</span>
-            <span class="mono-badge badge-green">1.5s Crossfade</span>
+            <span>兼顾演示即刻响应与日常零打扰</span>
+            <span class="mono-badge badge-green">1.5s 双轨混音</span>
           </div>
         </div>
 
-        <!-- Act 2 -->
+        <!-- Solution 2 -> Pain 2 -->
+        <div class="s4-act">
+          <div>
+            <div class="photo-slot s4-photo" data-slot="s4-act3">
+              <div class="slot-placeholder-art">
+                <div class="oled-chip" style="margin-bottom:4px;">
+                  <img src="assets/shush.gif" alt="嘘手势" style="height:52px;" />
+                  <img src="assets/ok.gif" alt="绑定成功" style="height:52px;" />
+                </div>
+                <div class="slot-hint-title">[实拍图位 2] 说话伴随比划动作 → 无声手势秒触发</div>
+                <div class="slot-hint-sub">点击或拖入现场做手势暂停或叠雨声的实拍画面</div>
+              </div>
+              <div class="slot-badge">点击替换实拍图</div>
+            </div>
+            <div class="s4-step-header">
+              <span class="s4-step-num">回应痛点 02 · 条件反射</span>
+              <span style="font-size:18px; color:var(--ink-muted); font-weight:650;">省去唤醒问答回合</span>
+            </div>
+            <h3 class="card-title">说话顺手比划动作即学会，此后免唤醒触发</h3>
+            <p class="body-text" style="font-size:21px;">
+              无需专门录制：说“先停一下”时顺手比个嘘，或说“加点雨声”时比剪刀手，音箱自动将该比划动作与指令绑定。<strong>以后免唤醒、免出声，直接做同一手势即刻执行</strong>。
+            </p>
+          </div>
+          <div class="s4-footer-metric">
+            <span>任意手势绑任意指令 · 不打断心流</span>
+            <span class="mono-badge badge-green">&lt; 0.3s 本地响应</span>
+          </div>
+        </div>
+
+        <!-- Solution 3 -> Pain 3 -->
         <div class="s4-act">
           <div>
             <div class="photo-slot s4-photo" data-slot="s4-act2">
@@ -1300,150 +1326,271 @@
                   <rect x="122" y="54" width="42" height="30" rx="8" fill="#FDF1EC" stroke="#DF4B12" stroke-width="2"/>
                   <text x="143" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="#DF4B12">摇滚</text>
                 </svg>
-                <div class="slot-hint-title">[实拍图位 2] 语音改写偏好 &amp; 遮挡光敏切民谣</div>
-                <div class="slot-hint-sub">点击或拖入控制台海马体连线重塑截图 / 评委点歌实拍</div>
+                <div class="slot-hint-title">[实拍图位 3] 长期习惯改写与暗光自动分化</div>
+                <div class="slot-hint-sub">点击或拖入海马体突触重塑控制台截图 / 实拍</div>
               </div>
               <div class="slot-badge">点击替换实拍图</div>
             </div>
             <div class="s4-step-header">
-              <span class="s4-step-num">STEP 02 · 可塑记忆</span>
-              <span style="font-size:19px; color:var(--ink-muted); font-weight:600;">推翻出厂默认</span>
+              <span class="s4-step-num">回应痛点 03 · 可塑记忆</span>
+              <span style="font-size:18px; color:var(--ink-muted); font-weight:650;">显隐式双通道学习</span>
             </div>
-            <h3 class="card-title">一句话改掉默认习惯，关灯自动分化</h3>
-            <p class="body-text" style="font-size:22px;">
-              嫌看书听钢琴犯困？说<strong>“以后看书放邓紫棋”</strong>，下次拿书直接播摇滚；手遮光敏模拟关灯，自动切到柔和民谣。临时点歌播完即恢复原习惯。
+            <h3 class="card-title">一句话推翻默认曲风，切歌习惯持续微调</h3>
+            <p class="body-text" style="font-size:21px;">
+              说<strong>“以后看书放五月天”</strong>即覆写长期摇滚偏好，关灯后自动分化为柔和民谣；日常 15 秒内切歌降权、听完升权。单次临时点歌独立存放，不污染长期记忆。
             </p>
           </div>
           <div class="s4-footer-metric">
-            <span>支持任意歌手检索与静音偏好</span>
-            <span class="mono-badge badge-orange">短期 / 长期隔离</span>
-          </div>
-        </div>
-
-        <!-- Act 3 -->
-        <div class="s4-act">
-          <div>
-            <div class="photo-slot s4-photo" data-slot="s4-act3">
-              <div class="slot-placeholder-art">
-                <div class="oled-chip" style="margin-bottom:4px;">
-                  <img src="assets/shush.gif" alt="嘘手势" style="height:52px;" />
-                  <img src="assets/ok.gif" alt="绑定成功" style="height:52px;" />
-                </div>
-                <div class="slot-hint-title">[实拍图位 3] 正视音箱比“嘘 / 剪刀手”无声控音</div>
-                <div class="slot-hint-sub">点击或拖入远距离做手势秒停或叠加雨声的实拍画面</div>
-              </div>
-              <div class="slot-badge">点击替换实拍图</div>
-            </div>
-            <div class="s4-step-header">
-              <span class="s4-step-num">STEP 03 · 条件反射</span>
-              <span style="font-size:19px; color:var(--ink-muted); font-weight:600;">任意手势 × 任意指令</span>
-            </div>
-            <h3 class="card-title">边说话边比划一次，此后看一眼即触发</h3>
-            <p class="body-text" style="font-size:22px;">
-              说“先别放了”时比个嘘，或说“加点雨声”时比剪刀手。系统当场绑定手型与动作，之后<strong>不用出声，正视音箱复现手势</strong>即在本地秒级执行。
-            </p>
-          </div>
-          <div class="s4-footer-metric">
-            <span>断网零云端往返 · 同手势可覆盖更新</span>
-            <span class="mono-badge badge-green">&lt; 300ms 本地触发</span>
+            <span>越界提问静默拒答 · 坚守声学本位</span>
+            <span class="mono-badge badge-orange">短期 / 长期解耦</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 5: 快慢双通道与隐私分级 ==================== -->
-    <section class="slide" data-title="快慢双通道架构与隐私保护">
+    <!-- ==================== SLIDE 4: 实体硬件形态与感官交互 ==================== -->
+    <section class="slide" data-title="实体音箱形态与多感官交互">
       <div class="slide-header">
         <div>
-          <div class="section-tag">工程架构 · 隐私安全与断网容灾</div>
-          <h2 class="takeaway-title">高频画面在本地提取坐标后即刻销毁，只有换动作或说话时才按需调模型</h2>
+          <div class="section-tag">智能物件载体 · 保留经典音箱操作直觉，赋予无声环境互动</div>
+          <h2 class="takeaway-title">把视觉、环境光感与像素表情自然融入音箱机身，交互安静且直觉</h2>
         </div>
-        <div class="timing-pill">1:25 – 1:50</div>
+
       </div>
 
-      <div class="s5-layout">
-        <div class="s5-lanes">
-          <!-- Fast Brain -->
-          <div class="s5-lane fast">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <span class="mono-badge badge-green" style="margin-bottom:8px;">System 1 · 本地快通道（单帧 &lt; 20ms）</span>
-                <h3 class="card-title" style="margin-bottom:4px;">100% 跑在本地内存：原始视频流不落盘、不上传云端</h3>
-              </div>
-              <span style="font-size:20px; font-weight:700; color:var(--accent-green);">断网完全可用</span>
+      <div class="s3-anatomy">
+        <!-- Left: Tactile & Ambient Experience -->
+        <div class="s3-side-stack">
+          <div class="s3-callout">
+            <div class="s3-callout-head">
+              <span class="s3-callout-title">经典旋钮与轻触盲操</span>
+              <span class="mono-badge badge-green">触觉反馈</span>
             </div>
-            <div class="s5-flow-nodes">
-              <div class="s5-node">
-                <div class="s5-node-title">32fps 稀疏骨骼提取</div>
-                <div class="s5-node-desc">MediaPipe 实时解算头部偏航俯仰角与 21 点手部三维坐标</div>
+            <p class="body-text" style="font-size:22px;">
+              保留实体滚花大旋钮随手调节音量；轻拍顶部触片即可暂停或双击切歌，切歌与调音动作同步融入偏好学习。
+            </p>
+          </div>
+
+          <div class="s3-callout">
+            <div class="s3-callout-head">
+              <span class="s3-callout-title">昼夜光线自适应陪伴</span>
+              <span class="mono-badge badge-amber">光感联动</span>
+            </div>
+            <p class="body-text" style="font-size:22px;">
+              实时感知房间明暗变化：深夜关灯瞬间自动压低屏幕亮度不刺眼，并将声场平滑收敛至舒缓夜间曲风。
+            </p>
+          </div>
+
+          <div class="s3-callout">
+            <div class="s3-callout-head">
+              <span class="s3-callout-title">音乐化专注节律提醒</span>
+              <span class="mono-badge badge-orange">柔和节律</span>
+            </div>
+            <p class="body-text" style="font-size:22px;">
+              支持一句话开启专注时段（自动匹配个人专注声场），到点以渐弱音乐包络与风铃和弦代替刺耳闹铃。
+            </p>
+          </div>
+        </div>
+
+        <!-- Center: Hardware Showcase -->
+        <div class="s3-center-stage">
+          <div class="photo-slot has-default" data-slot="s3-hardware" style="flex:1; width:100%;">
+            <img class="slot-img contain" src="assets/speaker_exploded_light.png" alt="一体式音箱硬件结构" />
+            <div class="slot-badge">点击或拖入音箱特写实拍照替换</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 8px 2px; font-size:18px; color:var(--ink-secondary); font-weight:600; white-space:nowrap;">
+            <span>博朗极简风设计：左声盘发声 · 右控台交互</span>
+            <span style="color:var(--ink-muted);">实体器物感 × 多模态空间感知</span>
+          </div>
+        </div>
+
+        <!-- Right: Audio & OLED Expression -->
+        <div class="s3-side-stack">
+          <div class="s3-callout">
+            <div class="s3-callout-head">
+              <span class="s3-callout-title">双音轨混音与自然环境声</span>
+              <span class="mono-badge badge-orange">空间声场</span>
+            </div>
+            <p class="body-text" style="font-size:22px;">
+              涵盖 9 大音乐流派，支持随时在音乐底层独立叠入窗外雨声或壁炉柴火白噪音，自由微调人声与能量维度。
+            </p>
+          </div>
+
+          <div class="s3-callout" style="flex:1.35;">
+            <div class="s3-callout-head">
+              <span class="s3-callout-title">2.42 寸 OLED 无声表情回应</span>
+              <span class="mono-badge badge-green">视觉微反馈</span>
+            </div>
+            <p class="body-text" style="font-size:22px;">
+              不靠啰嗦的语音播报打断听歌，而是通过实时律动频谱、歌名滚动与 13 套像素表情给出有温度的即时确认：
+            </p>
+            <div class="taffy-strip">
+              <div class="taffy-mini"><img src="assets/love.gif" alt="记住喜好" /><span>记住喜好</span></div>
+              <div class="taffy-mini"><img src="assets/pout.gif" alt="早切委屈" /><span>早切降权</span></div>
+              <div class="taffy-mini"><img src="assets/ok.gif" alt="学会手势" /><span>学会手势</span></div>
+              <div class="taffy-mini"><img src="assets/shush.gif" alt="静音锁定" /><span>嘘·静音</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: 类脑快慢双系统 Pipeline 架构 ==================== -->
+    <section class="slide" data-title="类脑双系统全链路 Pipeline">
+      <div class="slide-header">
+        <div>
+          <div class="section-tag">技术架构 · 感知—双脑协同—海马体记忆—声画执行 Pipeline</div>
+          <h2 class="takeaway-title">快慢双系统协同架构：慢脑理解情境并巩固记忆，快脑毫秒级直觉响应</h2>
+        </div>
+
+      </div>
+
+      <div class="s5-pipeline">
+        <!-- Stage 1: Multimodal Input -->
+        <div class="pipe-col">
+          <div>
+            <div class="pipe-col-head">1. 多模态感知</div>
+            <div class="pipe-col-sub">物理空间实时信号采集</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center;">
+            <div class="pipe-item">
+              <div class="pipe-item-title">空间视觉流</div>
+              <div class="pipe-item-desc">人物活动姿态、手部 21 点骨骼坐标（本地内存提取不落盘）</div>
+            </div>
+            <div class="pipe-item">
+              <div class="pipe-item-title">房间环境包络</div>
+              <div class="pipe-item-desc">环境照度明暗跃迁、人员空间在位距离状态</div>
+            </div>
+            <div class="pipe-item">
+              <div class="pipe-item-title">自然语音与触控</div>
+              <div class="pipe-item-desc">开放口语诉求、旋钮音量与早切隐式行为信号</div>
+            </div>
+          </div>
+          <div style="font-size:16px; color:var(--ink-muted); font-weight:600; padding-top:10px; border-top:1px solid var(--border-hairline);">
+            分级隐私：高频原始画面零上传
+          </div>
+        </div>
+
+        <div class="pipe-connector">→</div>
+
+        <!-- Stage 2: System 1 + System 2 Dual Core -->
+        <div class="dual-brain-wrap">
+          <!-- System 1 -->
+          <div class="brain-tier sys1">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="mono-badge badge-green">System 1 · 直觉快脑</span>
+                <span style="font-size:22px; font-weight:800; color:var(--ink-primary);">毫秒级本地反射与短期工作流</span>
               </div>
-              <div class="s5-arrow">→</div>
-              <div class="s5-node">
-                <div class="s5-node-title">正脸注视门控收音</div>
-                <div class="s5-node-desc">转头正对音箱才压低音乐至 20% 开启拾音，抑制展厅人声干扰</div>
+              <span style="font-family:var(--font-mono); font-size:17px; font-weight:700; color:var(--accent-green);">&lt; 20ms 纯本地</span>
+            </div>
+            <div class="brain-cards-3">
+              <div class="brain-mini-card">
+                <h4>注意力与稳态门控</h4>
+                <p>过滤瞬态动作干扰，仅在状态显著迁移时按需唤醒慢脑</p>
               </div>
-              <div class="s5-arrow">→</div>
-              <div class="s5-node">
-                <div class="s5-node-title">手势余弦匹配 &amp; 串口桥</div>
-                <div class="s5-node-desc">连续 10 帧相似度 &gt;0.92 直接控音；光敏/旋钮/触摸硬件即时响应</div>
+              <div class="brain-mini-card">
+                <h4>跨模态条件反射弧</h4>
+                <p>已习得手势特征本地直连控制指令，绕过云端推理零等待</p>
               </div>
+              <div class="brain-mini-card">
+                <h4>短期工作记忆检索</h4>
+                <p>当前上下文权重毫秒级联想查表，临时点歌单次衰减隔离</p>
+              </div>
+            </div>
+            <div class="brain-potential" style="background:var(--accent-green-soft); color:var(--accent-green);">
+              <span>演进潜力：端侧声学情绪感知 · 连续生理节律自适应调节</span>
+              <span style="font-family:var(--font-mono); font-size:15px;">EXTENSIBLE</span>
             </div>
           </div>
 
-          <!-- Slow Brain -->
-          <div class="s5-lane slow">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <span class="mono-badge badge-orange" style="margin-bottom:8px;">System 2 · 事件门控慢通道（稀疏唤醒）</span>
-                <h3 class="card-title" style="margin-bottom:4px;">不做全天候盲目轮询，全链路配备三层自动降级备份</h3>
+          <!-- Consolidation Bridge -->
+          <div class="brain-bridge">
+            <span>↑ 快脑捕获注意力脉冲与伴随手势缓存，按需触发慢脑</span>
+            <span style="color:#FBBF24;">↓ 慢脑将高频语言意图下沉固化为快脑无声反射</span>
+          </div>
+
+          <!-- System 2 -->
+          <div class="brain-tier sys2">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px; white-space:nowrap;">
+                <span class="mono-badge badge-orange">System 2 · 深度慢脑</span>
+                <span style="font-size:21px; font-weight:800; color:var(--ink-primary);">事件驱动情境理解与认知重塑</span>
               </div>
-              <span style="font-size:20px; font-weight:700; color:var(--accent-orange);">五重防翻车容灾</span>
+              <span style="font-family:var(--font-mono); font-size:17px; font-weight:700; color:var(--accent-orange); white-space:nowrap;">按需稀疏推理</span>
             </div>
-            <div class="s5-flow-nodes">
-              <div class="s5-node">
-                <div class="s5-node-title">姿态静止门控抽帧</div>
-                <div class="s5-node-desc">仅在姿态变化并坐定后抽单张 512px 图判别场景，内存用完即焚</div>
+            <div class="brain-cards-3">
+              <div class="brain-mini-card">
+                <h4>空间情境理解 (VLM)</h4>
+                <p>在动作稳定后抽帧解析房间活动语义与环境上下文关系</p>
               </div>
-              <div class="s5-arrow">→</div>
-              <div class="s5-node">
-                <div class="s5-node-title">三级容灾语音与路由</div>
-                <div class="s5-node-desc">ASR 与 LLM 三模型自动故障切换 + 本地离线正则语义兜底引擎</div>
+              <div class="brain-mini-card">
+                <h4>语义意图规划 (LLM)</h4>
+                <p>理解模糊调音诉求与歌手检索，解耦短期临时与长期偏好</p>
               </div>
-              <div class="s5-arrow">→</div>
-              <div class="s5-node">
-                <div class="s5-node-title">三重无缝音源瀑布</div>
-                <div class="s5-node-desc">本地无损曲库 → 网易云同源流代理 → 9 流派 Web Audio 实时合成器</div>
+              <div class="brain-mini-card">
+                <h4>跨模态记忆巩固</h4>
+                <p>将“同步手势 + 语言指令”及纠偏误差编码写入长期记忆图谱</p>
               </div>
+            </div>
+            <div class="brain-potential" style="background:var(--accent-orange-soft); color:var(--accent-orange);">
+              <span>演进潜力：长周期情景记忆聚类压缩 · 跨空间个人画像迁移</span>
+              <span style="font-family:var(--font-mono); font-size:15px;">EXTENSIBLE</span>
             </div>
           </div>
         </div>
 
-        <!-- Right: Console Screenshot Slot -->
-        <div class="s5-console-card">
+        <div class="pipe-connector">⇄</div>
+
+        <!-- Stage 3: Hippocampus Memory -->
+        <div class="pipe-col" style="background:#FCFBF8; border-color:#D8D2C5;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-              <span style="font-size:24px; font-weight:780; color:var(--ink-primary);">内部状态实时透视控制台</span>
-              <span class="mono-badge badge-amber">可视化验证</span>
-            </div>
-            <p class="body-text" style="font-size:20px; margin-bottom:18px;">
-              将音箱内部的视线角度、手势稳定度、突触权重演化与快慢通道毫秒日志透明呈现：
-            </p>
+            <div class="pipe-col-head">3. 海马体记忆库</div>
+            <div class="pipe-col-sub">可持续重塑的个体图谱</div>
           </div>
-          <div class="photo-slot" data-slot="s5-console" style="flex:1; min-height:420px;">
-            <div class="slot-placeholder-art">
-              <svg width="240" height="150" viewBox="0 0 240 150" fill="none">
-                <rect x="6" y="6" width="228" height="138" rx="12" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="2"/>
-                <rect x="16" y="18" width="62" height="54" rx="6" fill="#ECF8F3" stroke="#0E7C55" stroke-width="1.5"/>
-                <rect x="16" y="80" width="62" height="52" rx="6" fill="#181A1F"/>
-                <rect x="86" y="18" width="76" height="114" rx="6" fill="#FDF1EC" stroke="#DF4B12" stroke-width="1.5"/>
-                <line x1="98" y1="45" x2="150" y2="75" stroke="#DF4B12" stroke-width="3"/>
-                <line x1="98" y1="95" x2="150" y2="55" stroke="#0E7C55" stroke-width="2"/>
-                <rect x="170" y="18" width="54" height="114" rx="6" fill="#F1EFEA" stroke="#C5C2B8" stroke-width="1.5"/>
-              </svg>
-              <div class="slot-hint-title">[截图位 4] 三栏透视控制台实机画面</div>
-              <div class="slot-hint-sub">点击或拖入 http://127.0.0.1:5173 运行截图</div>
+          <div style="display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center;">
+            <div class="pipe-item" style="background:#FFFFFF; border-color:rgba(223,75,18,0.28);">
+              <div class="pipe-item-title" style="color:var(--accent-orange);">长期偏好二分图</div>
+              <div class="pipe-item-desc">[空间状态 × 光照] → 声场连续权重矩阵，显隐式反馈同步更新</div>
             </div>
-            <div class="slot-badge">点击替换控制台截图</div>
+            <div class="pipe-item" style="background:#FFFFFF; border-color:rgba(14,124,85,0.28);">
+              <div class="pipe-item-title" style="color:var(--accent-green);">条件反射向量库</div>
+              <div class="pipe-item-desc">66 维归一化手势签名 → 结构化声学动作持久化绑定表</div>
+            </div>
+            <div class="pipe-item" style="background:#FFFFFF;">
+              <div class="pipe-item-title">情景历史锚点</div>
+              <div class="pipe-item-desc">记录活动与光照上下文轨迹，支持“放回刚才打游戏那首”回溯</div>
+            </div>
+          </div>
+          <div style="font-size:16px; color:var(--accent-amber); font-weight:700; padding-top:10px; border-top:1px solid var(--border-hairline);">
+            非易失持久化 · 越用越懂个体习惯
+          </div>
+        </div>
+
+        <div class="pipe-connector">→</div>
+
+        <!-- Stage 4: Embodied Execution -->
+        <div class="pipe-col">
+          <div>
+            <div class="pipe-col-head">4. 声画执行</div>
+            <div class="pipe-col-sub">低打扰空间伴随输出</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center;">
+            <div class="pipe-item">
+              <div class="pipe-item-title">混合音源与双轨混音</div>
+              <div class="pipe-item-desc">本地/流媒体/合成器无缝衔接，1.5s 交叉淡入淡出与环境音层叠</div>
+            </div>
+            <div class="pipe-item">
+              <div class="pipe-item-title">曲末无感队列调度</div>
+              <div class="pipe-item-desc">日常状态切换静默替换待播队列，保护完整听歌体验</div>
+            </div>
+            <div class="pipe-item">
+              <div class="pipe-item-title">OLED 频谱与微表情</div>
+              <div class="pipe-item-desc">128×64 频谱与 13 套像素动画，安静传达交互状态</div>
+            </div>
+          </div>
+          <div style="font-size:16px; color:var(--ink-muted); font-weight:600; padding-top:10px; border-top:1px solid var(--border-hairline);">
+            全链路多级离线容灾保底
           </div>
         </div>
       </div>
@@ -1454,195 +1601,314 @@
       <div class="slide-header">
         <div>
           <div class="section-tag">核心机制 · 为什么不是静态 if-else 配置字典？</div>
-          <h2 class="takeaway-title">用连续加减权重记住显隐式喜好，用“正脸视线 + 手指形态”双重门控杜绝误触</h2>
+          <h2 class="takeaway-title">连续加减权重记住显隐式喜好，“正脸视线 + 手指形态”双锁杜绝误触</h2>
         </div>
-        <div class="timing-pill">1:50 – 2:15</div>
+
       </div>
 
       <div class="s6-split">
-        <!-- Left: Hippocampus Bipartite Graph -->
-        <div class="s6-panel">
+        <!-- Left: Exact 1:1 Web Console SynapseGraph.tsx Replica -->
+        <div class="s6-panel" style="padding:24px 28px;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <h3 class="card-title" style="margin-bottom:0;">海马体可塑偏好二分图（上下文 × 光照 → 声场）</h3>
-              <span class="mono-badge badge-orange">连续权重 [0.05, 0.98]</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 class="card-title" style="font-size:27px; margin-bottom:0; display:flex; align-items:center; gap:10px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#158050" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+                海马体突触图谱（与网页控制台实时同构）
+              </h3>
+              <span class="mono-badge badge-green" style="font-size:16px;">7 条突触 · [0.05, 0.98]</span>
             </div>
-            <p class="body-text" style="font-size:21px; margin-bottom:14px;">
-              开口纠偏与日常切歌、完播共用同一套权重方程；临时点歌写入<strong>短期工作记忆</strong>，播完自动衰减不污染长期画像。
+            <p class="body-text" style="font-size:20px; margin-bottom:10px;">
+              4 类活动稳态 × 光照映射 9 大流派与静音守护；临时点歌写入<strong>短期工作记忆</strong>，不污染长期突触。
             </p>
           </div>
 
-          <!-- Crisp Vector Bipartite Graph -->
-          <div style="background:var(--bg-muted); border-radius:16px; padding:18px 20px; border:1px solid var(--border-hairline);">
-            <svg viewBox="0 0 780 310" width="100%" height="295" style="display:block;">
-              <!-- Edges -->
-              <!-- Decayed prior: STUDY -> piano_calm -->
-              <path d="M 195 58 C 340 58, 420 48, 545 48" stroke="#94A3B8" stroke-width="2.5" fill="none" />
-              <text x="368" y="42" font-size="16" font-family="monospace" fill="#64748B" font-weight="700">0.23 (原出厂 0.65 ×0.35)</text>
+          <!-- Exact SynapseGraph.tsx Surface -->
+          <div style="background:#FCFBF8; border-radius:14px; padding:10px 16px 8px; border:1.5px solid #DCD8CC;">
+            <div style="display:flex; justify-content:space-between; padding:0 6px 4px; color:#6E7480; font-size:16px; font-weight:650;">
+              <span>活动稳态 × 光照</span>
+              <span>声场簇 / 静音</span>
+            </div>
+            <svg viewBox="0 0 520 318" width="100%" height="365" style="display:block;" role="img" aria-label="海马体突触图谱">
+              <!-- Inactive Innate Prior Edges (#b5c2ba, strokeWidth = 0.8 + w * 3.8) -->
+              <!-- STUDY (48) -> piano_calm (24), decayed w=0.23 => 1.67 -->
+              <path d="M 143 48 C 230 48 288 24 365 24" fill="none" stroke="#b5c2ba" stroke-linecap="round" opacity="0.78" stroke-width="1.7" />
+              <!-- STUDY (48) -> SILENCE (294), w=0.10 => 1.18 -->
+              <path d="M 143 48 C 230 48 288 294 365 294" fill="none" stroke="#b5c2ba" stroke-linecap="round" opacity="0.65" stroke-width="1.2" />
+              <!-- GAMING (122) -> epic_battle (264), w=0.72 => 3.54 -->
+              <path d="M 143 122 C 230 122 288 264 365 264" fill="none" stroke="#b5c2ba" stroke-linecap="round" opacity="0.78" stroke-width="3.5" />
+              <!-- CODING (196) -> lofi_beats (84), w=0.68 => 3.38 -->
+              <path d="M 143 196 C 230 196 288 84 365 84" fill="none" stroke="#b5c2ba" stroke-linecap="round" opacity="0.78" stroke-width="3.4" />
+              <!-- RELAX (270) -> acoustic_jazz (54), w=0.66 => 3.31 -->
+              <path d="M 143 270 C 230 270 288 54 365 54" fill="none" stroke="#b5c2ba" stroke-linecap="round" opacity="0.78" stroke-width="3.3" />
 
-              <!-- Explicit Override: STUDY -> rock_band -->
-              <path d="M 195 66 C 350 75, 410 122, 545 122" stroke="#DF4B12" stroke-width="7" fill="none" />
-              <rect x="316" y="80" width="154" height="28" rx="8" fill="#DF4B12" />
-              <text x="393" y="99" text-anchor="middle" font-size="16" font-family="monospace" fill="#FFFFFF" font-weight="700">w = 0.88 显式覆写</text>
-
-              <!-- Dark Light Modulated: STUDY (DARK) -> folk_acoustic -->
-              <path d="M 195 74 C 330 145, 420 194, 545 194" stroke="#B97309" stroke-width="4" stroke-dasharray="9 6" fill="none" />
-              <text x="372" y="168" text-anchor="middle" font-size="16" fill="#B97309" font-weight="700">暗光自动分化 w = 0.82</text>
-
-              <!-- GAMING -> epic_battle -->
-              <path d="M 195 148 C 350 185, 420 264, 545 264" stroke="#0E7C55" stroke-width="4.5" fill="none" />
-              <!-- CODING -> lofi -->
-              <path d="M 195 225 C 350 225, 430 198, 545 198" stroke="#CBD5E1" stroke-width="3" fill="none" opacity="0.7" />
-
-              <!-- Left Context Nodes -->
-              <g>
-                <rect x="18" y="34" width="177" height="52" rx="12" fill="#FFFFFF" stroke="#DF4B12" stroke-width="2.5"/>
-                <text x="106" y="67" text-anchor="middle" font-size="20" font-weight="750" fill="#141518">看书学习 STUDY</text>
-
-                <rect x="18" y="120" width="177" height="52" rx="12" fill="#FFFFFF" stroke="#0E7C55" stroke-width="2"/>
-                <text x="106" y="153" text-anchor="middle" font-size="20" font-weight="700" fill="#141518">握柄游戏 GAMING</text>
-
-                <rect x="18" y="200" width="177" height="48" rx="12" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.5"/>
-                <text x="106" y="231" text-anchor="middle" font-size="19" font-weight="650" fill="#3E434C">键盘办公 / 休息</text>
+              <!-- Dark-Light Modulated Edge: STUDY (48) x DARK -> folk_acoustic (114), bend=+16, w=0.82 => 3.92 -->
+              <path d="M 143 48 C 230 64 288 130 365 114" fill="none" stroke="#d97706" stroke-dasharray="5 4" stroke-linecap="round" opacity="0.95" stroke-width="3.6" />
+              <g transform="translate(278, 102)">
+                <rect x="-22" y="-10" width="44" height="20" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1" />
+                <text text-anchor="middle" y="3.8" font-size="10.5" font-family="monospace" font-weight="700" fill="#b45309">0.82</text>
               </g>
 
-              <!-- Right Profile Nodes -->
+              <!-- Active / Explicit Override Edge: STUDY (48) -> rock_band (234), w=0.88 => 4.14 -->
+              <path id="active-synapse-path" d="M 143 48 C 230 48 288 234 365 234" fill="none" stroke="#158050" stroke-linecap="round" stroke-width="4.2" />
+              <circle r="4" fill="#10b981" stroke="#ffffff" stroke-width="1.4">
+                <animateMotion dur="2.6s" repeatCount="indefinite" path="M 143 48 C 230 48 288 234 365 234" />
+              </circle>
+              <g transform="translate(245, 141)">
+                <rect x="-22" y="-10" width="44" height="20" rx="5" fill="#e6f6ee" stroke="#75d4a6" stroke-width="1.1" />
+                <text text-anchor="middle" y="3.8" font-size="10.5" font-family="monospace" font-weight="700" fill="#0e5a3a">0.88</text>
+              </g>
+
+              <!-- Left 4 Source Nodes (sy = 48 + row * 74 => 48, 122, 196, 270) -->
+              <!-- Row 0: STUDY (Active) -->
               <g>
-                <rect x="545" y="22" width="218" height="48" rx="12" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.5"/>
-                <text x="654" y="53" text-anchor="middle" font-size="19" font-weight="650" fill="#6E7480">古典 · 钢琴</text>
+                <rect x="7" y="27" width="134" height="42" rx="7" fill="#e8f6ef" stroke="#209160" stroke-width="1.5" />
+                <g transform="translate(17, 40)" stroke="#158050" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>
+                </g>
+                <text x="44" y="46" font-size="12.5" font-weight="700" fill="#0d5a39">阅读学习</text>
+                <text x="44" y="60" font-size="9.5" font-family="monospace" font-weight="600" fill="#209160">STUDY</text>
+                <circle cx="142" cy="48" r="3.5" fill="#158050" />
+              </g>
+              <!-- Row 1: GAMING -->
+              <g>
+                <rect x="7" y="101" width="134" height="42" rx="7" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.2" />
+                <g transform="translate(17, 114) scale(0.72)" stroke="#78867d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/>
+                </g>
+                <text x="44" y="120" font-size="12.5" font-weight="600" fill="#2c3630">游戏娱乐</text>
+                <text x="44" y="134" font-size="9.5" font-family="monospace" font-weight="600" fill="#849088">GAMING</text>
+                <circle cx="142" cy="122" r="3.4" fill="#9aa79f" />
+              </g>
+              <!-- Row 2: CODING -->
+              <g>
+                <rect x="7" y="175" width="134" height="42" rx="7" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.2" />
+                <g transform="translate(17, 188) scale(0.72)" stroke="#78867d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                </g>
+                <text x="44" y="194" font-size="12.5" font-weight="600" fill="#2c3630">键盘办公</text>
+                <text x="44" y="208" font-size="9.5" font-family="monospace" font-weight="600" fill="#849088">CODING</text>
+                <circle cx="142" cy="196" r="3.4" fill="#9aa79f" />
+              </g>
+              <!-- Row 3: RELAX -->
+              <g>
+                <rect x="7" y="249" width="134" height="42" rx="7" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.2" />
+                <g transform="translate(17, 262) scale(0.72)" stroke="#78867d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"/>
+                </g>
+                <text x="44" y="268" font-size="12.5" font-weight="600" fill="#2c3630">放松休息</text>
+                <text x="44" y="282" font-size="9.5" font-family="monospace" font-weight="600" fill="#849088">RELAX</text>
+                <circle cx="142" cy="270" r="3.4" fill="#9aa79f" />
+              </g>
 
-                <rect x="545" y="96" width="218" height="52" rx="12" fill="#FDF1EC" stroke="#DF4B12" stroke-width="2.5"/>
-                <text x="654" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#DF4B12">摇滚 · 邓紫棋</text>
+              <!-- Right 10 Target Nodes (ty = 24 + row * 30 => 24..294) -->
+              <g>
+                <rect x="366" y="12.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="24" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="28" font-size="11.5" font-weight="600" fill="#2c3630">古典 · 钢琴 (0.23)</text>
 
-                <rect x="545" y="170" width="218" height="50" rx="12" fill="#FEF7EA" stroke="#B97309" stroke-width="2"/>
-                <text x="654" y="202" text-anchor="middle" font-size="19" font-weight="750" fill="#B97309">民谣 · 原声 (暗光)</text>
+                <rect x="366" y="42.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="54" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="58" font-size="11.5" font-weight="600" fill="#2c3630">爵士 · 器乐</text>
 
-                <rect x="545" y="240" width="218" height="50" rx="12" fill="#ECF8F3" stroke="#0E7C55" stroke-width="2"/>
-                <text x="654" y="272" text-anchor="middle" font-size="19" font-weight="750" fill="#0E7C55">电子 / 静音守护</text>
+                <rect x="366" y="72.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="84" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="88" font-size="11.5" font-weight="600" fill="#2c3630">Lo-Fi · 轻节拍</text>
+
+                <rect x="366" y="102.5" width="146" height="23" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/><circle cx="366" cy="114" r="3.2" fill="#d97706"/>
+                <text x="378" y="118" font-size="11.5" font-weight="700" fill="#b45309">民谣 · 原声 (暗光)</text>
+
+                <rect x="366" y="132.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="144" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="148" font-size="11.5" font-weight="600" fill="#2c3630">R&amp;B · 律动</text>
+
+                <rect x="366" y="162.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="174" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="178" font-size="11.5" font-weight="600" fill="#2c3630">流行</text>
+
+                <rect x="366" y="192.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="204" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="208" font-size="11.5" font-weight="600" fill="#2c3630">说唱 · Hip-Hop</text>
+
+                <!-- Row 7: rock_band (Active + custom_query) -->
+                <rect x="366" y="222.5" width="146" height="23" rx="6" fill="#e8f6ef" stroke="#209160" stroke-width="1.5"/><circle cx="366" cy="234" r="3.4" fill="#158050"/>
+                <text x="378" y="238" font-size="11.5" font-weight="750" fill="#0d5a39">摇滚 · 五月天</text>
+                <circle cx="501" cy="234" r="2.6" fill="#158050" />
+
+                <rect x="366" y="252.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="264" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="268" font-size="11.5" font-weight="600" fill="#2c3630">电子</text>
+
+                <rect x="366" y="282.5" width="146" height="23" rx="6" fill="#ffffff" stroke="#dcd8cc" stroke-width="1.1"/><circle cx="366" cy="294" r="3.2" fill="#9aa79f"/>
+                <text x="378" y="298" font-size="11.5" font-weight="600" fill="#2c3630">静音守护</text>
               </g>
             </svg>
+            <!-- Exact Legend Row from SynapseGraph.tsx -->
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px 2px; border-top:1px solid #EAE6DC; font-size:16px; color:#5A655E; font-weight:600;">
+              <span style="display:inline-flex; align-items:center; gap:8px; color:#0d5a39;">
+                <i style="display:inline-block; width:16px; height:3px; border-radius:2px; background:#158050;"></i>
+                阅读学习 / 明亮
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:8px; color:#b45309;">
+                <i style="display:inline-block; width:18px; border-top:2.5px dashed #d97706;"></i>
+                暗光专属
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:8px;">
+                <i style="display:inline-block; width:18px; height:5px; border-top:1.5px solid #7f8e84; border-bottom:1.5px solid #7f8e84;"></i>
+                线宽 ∝ 权重
+              </span>
+            </div>
           </div>
 
-          <div class="delta-pills">
-            <div class="delta-box">
-              <span class="delta-val" style="color:var(--accent-orange);">+0.45</span>
-              <span class="delta-lbl">语音改写习惯</span>
+          <div class="delta-pills" style="margin-top:12px;">
+            <div class="delta-box" style="padding:10px 12px;">
+              <span class="delta-val" style="font-size:22px; color:var(--accent-orange);">+0.45</span>
+              <span class="delta-lbl" style="font-size:17px;">语音改写习惯</span>
             </div>
-            <div class="delta-box">
-              <span class="delta-val" style="color:#DC2626;">-0.12</span>
-              <span class="delta-lbl">15秒内早切</span>
+            <div class="delta-box" style="padding:10px 12px;">
+              <span class="delta-val" style="font-size:22px; color:#DC2626;">-0.12</span>
+              <span class="delta-lbl" style="font-size:17px;">15秒内早切</span>
             </div>
-            <div class="delta-box">
-              <span class="delta-val" style="color:var(--accent-green);">+0.05</span>
-              <span class="delta-lbl">单曲完整听完</span>
+            <div class="delta-box" style="padding:10px 12px;">
+              <span class="delta-val" style="font-size:22px; color:var(--accent-green);">+0.05</span>
+              <span class="delta-lbl" style="font-size:17px;">单曲完整听完</span>
             </div>
-            <div class="delta-box">
-              <span class="delta-val" style="color:var(--accent-green);">+0.03</span>
-              <span class="delta-lbl">旋钮调大音量</span>
+            <div class="delta-box" style="padding:10px 12px;">
+              <span class="delta-val" style="font-size:22px; color:var(--accent-green);">+0.03</span>
+              <span class="delta-lbl" style="font-size:17px;">旋钮调大音量</span>
             </div>
           </div>
         </div>
 
-        <!-- Right: 66D Gesture Reflex & Anti-False-Trigger -->
-        <div class="s6-panel">
+        <!-- Right: Exact Perception.tsx Hand Skeleton + Dual-Lock Anti-False-Trigger -->
+        <div class="s6-panel" style="padding:24px 28px;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <h3 class="card-title" style="margin-bottom:0;">66 维尺度归一化骨骼与防误触双门控</h3>
-              <span class="mono-badge badge-green">零样本在线习得</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 class="card-title" style="font-size:27px; margin-bottom:0;">多模态骨骼门控与无声手势反射</h3>
+              <span class="mono-badge badge-green" style="font-size:16px;">零样本在线习得</span>
             </div>
-            <p class="body-text" style="font-size:21px; margin-bottom:18px;">
-              回溯说话窗口内 2 秒环形骨骼缓存，以手腕为原点按<strong>手掌尺度与双眼间距归一化</strong>，消除手离镜头远近的影响。
+            <p class="body-text" style="font-size:20px; margin-bottom:12px;">
+              回溯说话前 2 秒环形骨骼缓存，按<strong>手掌尺度与双眼间距归一化</strong>为 66 维向量，消除手离镜头远近影响。
             </p>
           </div>
 
-          <div style="background:var(--bg-muted); border-radius:16px; padding:22px 24px; border:1px solid var(--border-hairline); margin-bottom:18px;">
-            <div style="font-size:22px; font-weight:750; color:var(--ink-primary); margin-bottom:14px;">
-              触发硬门槛：必须同时满足两把几何锁（连续 10 帧 ≈ 300ms）
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px;">
-              <div style="background:#fff; padding:16px 18px; border-radius:12px; border:1.5px solid var(--accent-green);">
-                <div style="font-size:20px; font-weight:750; color:var(--accent-green); margin-bottom:6px;">锁 1 · 正脸注视门控</div>
-                <div style="font-size:18px; color:var(--ink-secondary); line-height:1.45;">面部偏航 |yaw| ≤ 0.17，必须先看音箱一眼才进入匹配</div>
+          <!-- Exact Perception.tsx Camera Hand Skeleton Widget -->
+          <div style="background:#FCFBF8; border:1.5px solid #DCD8CC; border-radius:14px; padding:14px 18px; margin-bottom:14px;">
+            <div style="display:grid; grid-template-columns: 0.95fr 1.05fr; gap:18px; align-items:center;">
+              <div style="position:relative; background:#F3F5F1; border:1px solid #D5DDD7; border-radius:10px; padding:8px;">
+                <svg viewBox="0 0 240 148" width="100%" height="156" style="display:block;" aria-label="21点手部骨架">
+                  <g transform="translate(14,0)">
+                    <polygon points="114,128 92,83 110,77 127,76 142,85" fill="#147a50" opacity="0.12" />
+                    <polyline points="114,128 93,116 75,105 57,92 45,82" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="114,128 92,83 77,63 66,45 59,30" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="92,83 110,77 127,76 142,85 114,128" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="110,77 102,52 95,31 90,16" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="127,76 127,51 124,34 120,22" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="142,85 151,69 157,55 162,44" fill="none" stroke="#2f8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="114" cy="128" r="3.6" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="45" cy="82" r="3.4" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="59" cy="30" r="3.4" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="90" cy="16" r="3.4" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="120" cy="22" r="3.4" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="162" cy="44" r="3.4" fill="#147a50" stroke="#fff" stroke-width="1"/>
+                    <circle cx="92" cy="83" r="2.6" fill="#5e9c80" stroke="#fff" stroke-width="0.9"/>
+                    <circle cx="110" cy="77" r="2.6" fill="#5e9c80" stroke="#fff" stroke-width="0.9"/>
+                    <circle cx="127" cy="76" r="2.6" fill="#5e9c80" stroke="#fff" stroke-width="0.9"/>
+                    <circle cx="142" cy="85" r="2.6" fill="#5e9c80" stroke="#fff" stroke-width="0.9"/>
+                  </g>
+                </svg>
+                <span style="position:absolute; top:8px; left:10px; font-size:15px; font-family:var(--font-mono); font-weight:700; color:#158050; background:rgba(255,255,255,0.88); padding:2px 8px; border-radius:6px;">CAM · 21点骨骼</span>
               </div>
-              <div style="background:#fff; padding:16px 18px; border-radius:12px; border:1.5px solid var(--accent-green);">
-                <div style="font-size:20px; font-weight:750; color:var(--accent-green); margin-bottom:6px;">锁 2 · 五指弯曲与唇距</div>
-                <div style="font-size:18px; color:var(--ink-secondary); line-height:1.45;">66 维余弦 &gt; 0.92 且五指伸展比、指尖唇距区间一致</div>
-              </div>
-            </div>
 
-            <div style="display:flex; flex-direction:column; gap:10px; font-size:20px;">
-              <div style="display:flex; justify-content:space-between; background:#fff; padding:12px 16px; border-radius:10px;">
-                <span>低头看书时单手托腮 / 揉鼻子</span>
-                <strong style="color:#6E7480;">未正视音箱 → 直接跳过不误触</strong>
-              </div>
-              <div style="display:flex; justify-content:space-between; background:#fff; padding:12px 16px; border-radius:10px;">
-                <span>侧头和室友说话时挥手比划</span>
-                <strong style="color:#6E7480;">视线偏离 → 直接跳过不误触</strong>
-              </div>
-              <div style="display:flex; justify-content:space-between; background:var(--accent-green-soft); padding:12px 16px; border-radius:10px; border:1px solid rgba(14,124,85,0.25);">
-                <span style="color:#141518; font-weight:650;">转头看向音箱 + 复现已教手势</span>
-                <strong style="color:var(--accent-green);">0.3 秒内无声精准执行</strong>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div style="background:#fff; border:1px solid #DCD8CC; border-radius:10px; padding:10px 14px;">
+                  <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:700; color:#2c3630; margin-bottom:6px;">
+                    <span>手势定格稳定度</span>
+                    <span style="color:#158050; font-family:var(--font-mono);">100%</span>
+                  </div>
+                  <div style="height:7px; border-radius:99px; background:#E2E8F0; overflow:hidden;">
+                    <div style="width:100%; height:100%; background:#158050;"></div>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#e8f6ef; border:1px solid #75d4a6; border-radius:10px; padding:10px 14px; font-size:17px; font-weight:700; color:#0d5a39;">
+                  <span>● 注视门控：已开启</span>
+                  <span style="font-family:var(--font-mono);">反射匹配 96%</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div style="font-size:19px; color:var(--ink-muted); font-weight:600;">
-            支持绑定暂停、切歌、点播歌手、叠加雨声、开启专注钟等全部声学动作。
+          <!-- Dual Geometric Locks -->
+          <div style="background:var(--bg-muted); border-radius:14px; padding:16px 20px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+              <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1.5px solid var(--accent-green);">
+                <div style="font-size:19px; font-weight:750; color:var(--accent-green); margin-bottom:4px;">锁 1 · 正脸注视门控</div>
+                <div style="font-size:17px; color:var(--ink-secondary); line-height:1.4;">偏航 |yaw| ≤ 0.17，必须先看音箱一眼才进入匹配</div>
+              </div>
+              <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1.5px solid var(--accent-green);">
+                <div style="font-size:19px; font-weight:750; color:var(--accent-green); margin-bottom:4px;">锁 2 · 五指伸展与唇距</div>
+                <div style="font-size:17px; color:var(--ink-secondary); line-height:1.4;">连续 10 帧余弦 &gt; 0.92 且指型弯曲、唇距一致</div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:18px;">
+              <div style="display:flex; justify-content:space-between; background:#fff; padding:9px 14px; border-radius:8px;">
+                <span>低头看书单手托腮 / 侧头聊天挥手</span>
+                <strong style="color:#6E7480;">未正视音箱 → 直接跳过零误触</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; background:var(--accent-green-soft); padding:9px 14px; border-radius:8px; border:1px solid rgba(14,124,85,0.25);">
+                <span style="color:#141518; font-weight:650;">转头正视音箱 + 复现任意已教手势</span>
+                <strong style="color:var(--accent-green);">0.3 秒内本地无声执行</strong>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== SLIDE 7: 商业价值与独立硬件演进 ==================== -->
-    <section class="slide" data-title="独立硬件价值与量产落地路径">
+    <section class="slide" data-title="物理空间定位与量产路径">
       <div class="slide-header">
         <div>
-          <div class="section-tag">真实场景与商业潜力 · 为什么终局必须是独立音箱？</div>
-          <h2 class="takeaway-title">不开电脑看书打游戏照样工作：轻量算法可直迁百元级端侧芯片脱机量产</h2>
+          <div class="section-tag">真实场景与商业潜力 · 打通数字音乐与物理世界感知</div>
+          <h2 class="takeaway-title">弥补纯流媒体软件的物理世界感知缺失，轻量管线可直迁百元级芯片独立量产</h2>
         </div>
-        <div class="timing-pill">2:15 – 2:40</div>
+
       </div>
 
       <div class="s7-split">
         <!-- Left: 2x2 Honest Positioning Matrix -->
         <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <h3 class="card-title" style="margin-bottom:8px;">桌面听音方案差异化定位</h3>
+            <h3 class="card-title" style="margin-bottom:8px;">个人空间听音方案差异化定位</h3>
             <p class="body-text" style="font-size:21px; margin-bottom:16px;">
-              翻阅纸质书演算、用平板记笔记、连电视打游戏、或笔记本合盖外接显示器时，<strong>电脑未开或自带镜头被遮挡</strong>，独立桌面硬件不可替代。
+              纯流媒体软件困在手机与电脑屏幕内，<strong>缺乏对物理房间环境与人体状态的感知</strong>；且在翻纸质书、休息或合盖外接屏时，独立硬件才能全天候自然伴随。
             </p>
           </div>
 
-          <svg viewBox="0 0 700 410" width="100%" height="385" style="display:block; background:var(--bg-muted); border-radius:16px; border:1px solid var(--border-hairline);">
+          <svg viewBox="0 0 700 410" width="100%" height="440" style="display:block; background:var(--bg-muted); border-radius:16px; border:1px solid var(--border-hairline);">
             <!-- Axes -->
-            <line x1="70" y1="205" x2="640" y2="205" stroke="#94A3B8" stroke-width="2" />
+            <line x1="60" y1="205" x2="646" y2="205" stroke="#94A3B8" stroke-width="2" />
             <line x1="355" y1="36" x2="355" y2="374" stroke="#94A3B8" stroke-width="2" />
-            <text x="355" y="26" text-anchor="middle" font-size="17" font-weight="750" fill="#141518">专注声学品质与可塑个人记忆 ↑</text>
+            <text x="355" y="26" text-anchor="middle" font-size="17" font-weight="750" fill="#141518">专注声学体验与可塑个人记忆 ↑</text>
             <text x="355" y="398" text-anchor="middle" font-size="17" font-weight="650" fill="#6E7480">↓ 泛化语音问答与多轮陪聊</text>
-            <text x="82" y="193" font-size="17" font-weight="650" fill="#6E7480">← 手动翻歌单 / 固定口令</text>
-            <text x="630" y="193" text-anchor="end" font-size="17" font-weight="750" fill="#141518">感知桌面状态与手势 →</text>
+            <text x="68" y="193" font-size="16.5" font-weight="650" fill="#6E7480">← 缺乏物理世界感知</text>
+            <text x="638" y="193" text-anchor="end" font-size="16.5" font-weight="750" fill="#141518">具备物理空间与状态感知 →</text>
 
             <!-- Quadrant Items -->
             <!-- Top Left: Streaming + Bluetooth Speaker -->
-            <rect x="96" y="76" width="216" height="86" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
-            <text x="204" y="112" text-anchor="middle" font-size="20" font-weight="750" fill="#141518">流媒体 App + 蓝牙音箱</text>
-            <text x="204" y="140" text-anchor="middle" font-size="17" fill="#6E7480">音质好但看不见当前动作</text>
+            <rect x="86" y="72" width="232" height="92" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
+            <text x="202" y="108" text-anchor="middle" font-size="20" font-weight="750" fill="#141518">流媒体 App + 蓝牙音箱</text>
+            <text x="202" y="135" text-anchor="middle" font-size="16.5" fill="#6E7480">懂历史口味，但隔绝于物理空间</text>
+            <text x="202" y="155" text-anchor="middle" font-size="15.5" fill="#94A3B8">感知不到房间明暗与当前活动</text>
 
             <!-- Bottom Left: Living room smart speaker -->
-            <rect x="96" y="246" width="216" height="86" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
-            <text x="204" y="282" text-anchor="middle" font-size="20" font-weight="750" fill="#141518">传统智能语音音箱</text>
-            <text x="204" y="310" text-anchor="middle" font-size="17" fill="#6E7480">需喊唤醒词 · 偏向家庭问答</text>
+            <rect x="86" y="246" width="232" height="86" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
+            <text x="202" y="282" text-anchor="middle" font-size="20" font-weight="750" fill="#141518">传统智能语音音箱</text>
+            <text x="202" y="310" text-anchor="middle" font-size="16.5" fill="#6E7480">依赖唤醒词问答 · 缺乏持续感知</text>
 
             <!-- Bottom Right: AI Desktop Pet/Chatbot -->
-            <rect x="396" y="246" width="216" height="86" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
+            <rect x="392" y="246" width="224" height="86" rx="14" fill="#FFFFFF" stroke="#C5C2B8" stroke-width="1.8"/>
             <text x="504" y="282" text-anchor="middle" font-size="20" font-weight="750" fill="#3E434C">桌面 AI 聊天机器人</text>
-            <text x="504" y="310" text-anchor="middle" font-size="17" fill="#6E7480">重对话娱乐 · 弱声学伴随</text>
+            <text x="504" y="310" text-anchor="middle" font-size="16.5" fill="#6E7480">重对话娱乐 · 弱声学伴随</text>
 
             <!-- Top Right: SynapBox -->
-            <rect x="388" y="64" width="232" height="106" rx="16" fill="#FDF1EC" stroke="#DF4B12" stroke-width="3"/>
-            <text x="504" y="106" text-anchor="middle" font-size="24" font-weight="850" fill="#DF4B12">SynapBox 灵犀声场</text>
-            <text x="504" y="136" text-anchor="middle" font-size="18" font-weight="650" fill="#141518">懂书桌状态 · 无声手势控音</text>
-            <text x="504" y="158" text-anchor="middle" font-size="16" fill="#B97309">关掉电脑依然独立伴随</text>
+            <rect x="386" y="64" width="236" height="106" rx="16" fill="#FDF1EC" stroke="#DF4B12" stroke-width="3"/>
+            <text x="504" y="104" text-anchor="middle" font-size="23" font-weight="850" fill="#DF4B12">SynapBox 灵犀声场</text>
+            <text x="504" y="133" text-anchor="middle" font-size="17.5" font-weight="650" fill="#141518">感知房间状态 · 无声手势控制</text>
+            <text x="504" y="156" text-anchor="middle" font-size="16" fill="#B97309">不开电脑依然独立运行伴随</text>
           </svg>
         </div>
 
@@ -1651,17 +1917,17 @@
           <div>
             <h3 class="card-title" style="margin-bottom:10px;">从 48h 比赛透视原型到消费级独立硬件的演进路径</h3>
             <p class="body-text" style="font-size:21px; margin-bottom:20px;">
-              坦诚区分比赛现场验证手段与商业化量产形态，核心算法管线在设计之初即控制算力开销：
+              区分比赛现场可视化验证与商业化终局形态，核心算法管线在设计之初即控制端侧算力开销：
             </p>
           </div>
 
           <div class="roadmap-step" style="margin-bottom:18px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <span style="font-size:25px; font-weight:800; color:var(--ink-primary);">阶段 1 · 48h 黑客松原型（实体音箱 + 笔记本透视台）</span>
-              <span class="mono-badge badge-green">今日现场已跑通</span>
+              <span style="font-size:25px; font-weight:800; color:var(--ink-primary);">阶段 1 · 48h 原型（实体音箱 + 脑图可视化透视台）</span>
+              <span class="mono-badge badge-green">现场已跑通</span>
             </div>
             <p class="body-text" style="font-size:21px;">
-              主机承担两个角色：① 模拟端侧芯片算力；② 作为面向评委的<strong>“内部记忆权重实时透视镜”</strong>，将黑盒学习过程投屏可见。
+              外接主机一方面模拟端侧芯片算力，另一方面作为面向评委的<strong>“内部记忆权重与快慢脑实时透视镜”</strong>，让类脑演化过程直观可见。
             </p>
           </div>
 
@@ -1671,94 +1937,103 @@
               <span class="mono-badge badge-orange">插电即用 · 免电脑</span>
             </div>
             <p class="body-text" style="font-size:21px;">
-              本地 21 点手部骨骼提取、记忆权重图与双轨混音开销极低，可直接迁入<strong>瑞芯微 RV1106 / RK3566（内置 0.5–1 TOPS NPU + 音频编解码，核心模组 BOM 百元内）</strong>脱机运行；仅在低频语音搜歌时按需连云。
+              本地骨骼提取、记忆权重图与双轨混音开销极低，可直接迁入<strong>瑞芯微 RV1106 / RK3566（内置 0.5–1 TOPS NPU + 音频编解码，核心模组 BOM 百元内）</strong>脱机运行；仅在低频语音搜歌时按需连云。
             </p>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:var(--bg-muted); border-radius:14px; font-size:20px; font-weight:650; color:var(--ink-secondary);">
-            <span>目标客群：高校学生书桌 · 程序员与创作者居家工位</span>
-            <span style="color:var(--ink-primary);">硬件买断 + 流媒体会员生态绑定</span>
+            <span>目标场景：书房卧室 · 个人工作室 · 桌面生活空间</span>
+            <span style="color:var(--ink-primary);">独立智能硬件 + 流媒体生态接入</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 8: 48h 工程交付与团队收尾 ==================== -->
-    <section class="slide" data-title="48小时交付成果与团队分工">
+    <!-- ==================== SLIDE 8: 总结与愿景收尾 ==================== -->
+    <section class="slide" data-title="产品总结与愿景收尾">
       <div class="slide-header">
         <div>
-          <div class="section-tag">完赛总结 · 48 小时软硬全栈实证交付</div>
-          <h2 class="takeaway-title">48 小时跑通结构打印、嵌入式屏幕与类脑记忆算法，做出一台懂分寸的桌面音箱</h2>
+          <div class="section-tag">总结展望 · 方向 04：类脑学习与智能物件</div>
+          <h2 class="takeaway-title">让日常音箱拥有感知、记忆与默契：在需要时恰当配乐，在专注时不打扰</h2>
         </div>
-        <div class="timing-pill">2:40 – 3:00</div>
+
       </div>
 
       <div class="s8-metrics">
         <div class="s8-stat">
-          <div class="s8-stat-num">4 件</div>
-          <div class="s8-stat-label">免支撑零螺丝 3D 箱体</div>
-          <div class="s8-stat-sub">参数化建模验证 · 2 分钟滑槽总装</div>
-        </div>
-        <div class="s8-stat">
-          <div class="s8-stat-num">208 帧</div>
-          <div class="s8-stat-label">13 套 OLED 像素表情</div>
-          <div class="s8-stat-sub">物理屏与网页逐帧同相 + 6 段频谱</div>
-        </div>
-        <div class="s8-stat">
-          <div class="s8-stat-num">9 + 2</div>
-          <div class="s8-stat-label">九大流派与双环境音轨</div>
-          <div class="s8-stat-sub">本地 / 网易云流代理 / 合成器三重音源</div>
+          <div class="s8-stat-num">主动感知</div>
+          <div class="s8-stat-label">空间状态与光线联动</div>
+          <div class="s8-stat-sub">稳态滞回防抖 · 曲末无感队列衔接</div>
         </div>
         <div class="s8-stat">
           <div class="s8-stat-num">&lt; 0.3s</div>
-          <div class="s8-stat-label">本地无声手势条件反射</div>
-          <div class="s8-stat-sub">任意手势配任意指令 · 双门控零误触</div>
+          <div class="s8-stat-label">伴随手势在线条件反射</div>
+          <div class="s8-stat-sub">说话顺手绑定 · 免唤醒无声直达</div>
+        </div>
+        <div class="s8-stat">
+          <div class="s8-stat-num">可塑记忆</div>
+          <div class="s8-stat-label">显隐式偏好持续演化</div>
+          <div class="s8-stat-sub">短期点歌隔离 · 昼夜明暗自动分化</div>
+        </div>
+        <div class="s8-stat">
+          <div class="s8-stat-num">9 + 2</div>
+          <div class="s8-stat-label">九大流派与双环境声场</div>
+          <div class="s8-stat-sub">1.5s 双轨混音 · 208 帧像素情绪回应</div>
         </div>
       </div>
 
       <div class="s8-bottom">
         <!-- Left: Full Setup Photo Slot -->
-        <div class="photo-slot has-default" data-slot="s8-setup" style="height:100%;">
-          <img class="slot-img contain" src="assets/preview_render.png" alt="整机工程图纸与实拍预留位" style="background:#12151C; padding:10px;" />
-          <div class="slot-badge">点击或拖入桌面整机亮机全家福替换 · 当前为 4 视图结构工程图</div>
+        <div class="photo-slot has-default" data-slot="s8-setup" style="height:100%; min-height:0;">
+          <img class="slot-img contain" src="assets/speaker_hero_light.png" alt="整机场景实拍预留位" style="padding:12px; max-height:100%;" />
+          <div class="slot-badge">点击或拖入整机空间实拍大图替换</div>
         </div>
 
-        <!-- Right: Team & Closing -->
+        <!-- Right: Core Evolution Summary & Closing -->
         <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-              <h3 class="card-title" style="margin-bottom:0;">团队分工（全部比赛期间现场原创完成）</h3>
+              <h3 class="card-title" style="margin-bottom:0;">日常音箱物件的三大类脑进化</h3>
               <div class="oled-chip" style="padding:6px 12px;">
                 <img src="assets/salute.gif" alt="敬礼" style="height:42px;" />
-                <span style="font-size:16px; font-weight:700;">专注钟就绪</span>
+                <span style="font-size:16px; font-weight:700;">随时就绪</span>
               </div>
             </div>
 
             <div class="role-row">
-              <div style="font-size:23px; font-weight:780; color:var(--ink-primary); margin-bottom:4px;" class="editable-hint" contenteditable="true" spellcheck="false">
-                成员 A（点击编辑姓名 / 学院）
+              <div style="font-size:21px; font-weight:780; color:var(--ink-primary); margin-bottom:4px;">
+                从“人找歌单”到“感知空间状态自动伴随”
               </div>
-              <div style="font-size:20px; color:var(--ink-secondary);" class="editable-hint" contenteditable="true" spellcheck="false">
-                硬件感知与快脑视觉：参数化 3D 箱体、ESP32-S3 固件与 OLED 像素引擎、MediaPipe 注视与手势反射
+              <div style="font-size:18.5px; color:var(--ink-secondary); line-height:1.45;">
+                打通数字曲库与物理房间上下文，让声场随活动与光线自然流淌。
+              </div>
+            </div>
+
+            <div class="role-row">
+              <div style="font-size:21px; font-weight:780; color:var(--ink-primary); margin-bottom:4px;">
+                从“唤醒词一问一答”到“一个手势心领神会”
+              </div>
+              <div style="font-size:18.5px; color:var(--ink-secondary); line-height:1.45;">
+                慢脑理解一次，快脑记住反射，消除回合等待对专注心流的切割。
               </div>
             </div>
 
             <div class="role-row" style="margin-bottom:0;">
-              <div style="font-size:23px; font-weight:780; color:var(--ink-primary); margin-bottom:4px;" class="editable-hint" contenteditable="true" spellcheck="false">
-                成员 B（点击编辑姓名 / 学院）
+              <div style="font-size:21px; font-weight:780; color:var(--ink-primary); margin-bottom:4px;">
+                从“千人一面静态预设”到“越用越懂你的个人记忆”
               </div>
-              <div style="font-size:20px; color:var(--ink-secondary);" class="editable-hint" contenteditable="true" spellcheck="false">
-                海马体记忆与声学引擎：可塑偏好二分图、多模态慢脑与三级容灾语音路由、网易云流代理与 Web Audio 混音台
+              <div style="font-size:18.5px; color:var(--ink-secondary); line-height:1.45;">
+                严守声学伴侣边界，在每一次纠偏与切歌中生长出独属于你的听觉默契。
               </div>
             </div>
           </div>
 
-          <div style="padding-top:18px; border-top:1.5px solid var(--border-hairline); display:flex; justify-content:space-between; align-items:center;">
+          <div style="padding-top:16px; border-top:1.5px solid var(--border-hairline); display:flex; justify-content:space-between; align-items:center;">
             <div>
-              <div style="font-size:26px; font-weight:800; color:var(--ink-primary);">SynapBox · 灵犀声场</div>
-              <div style="font-size:19px; color:var(--ink-muted);">感谢各位评委老师审阅 · 欢迎现场出题体验驯化</div>
+              <div style="font-size:26px; font-weight:850; color:var(--ink-primary);">SynapBox · 灵犀声场</div>
+              <div style="font-size:19px; color:var(--ink-muted);">感谢各位评委老师聆听 · 欢迎提问与现场体验</div>
             </div>
-            <span class="mono-badge badge-orange" style="font-size:20px; padding:8px 18px;">Q &amp; A</span>
+            <span class="mono-badge badge-orange" style="font-size:20px; padding:8px 18px;">Thank You &amp; Q&amp;A</span>
           </div>
         </div>
       </div>
@@ -1799,12 +2074,12 @@
     const overviewGrid = document.getElementById('overview-grid');
     const filePicker = document.getElementById('global-file-picker');
 
-    // Uniform 1920x1080 Stage Scaling
+    // Uniform 1920x1080 Stage Scaling (with HUD bottom clearance on 16:10 / narrow windows)
     function fitStage() {
-      const scaleX = window.innerWidth / 1920;
-      const scaleY = window.innerHeight / 1080;
-      const scale = Math.min(scaleX, scaleY);
-      stage.style.transform = `scale(${scale})`;
+      const availW = window.innerWidth;
+      const availH = Math.max(320, window.innerHeight - 54);
+      const scale = Math.min(availW / 1920, availH / 1080);
+      stage.style.transform = `translate(-50%, calc(-50% - 18px)) scale(${scale})`;
     }
     window.addEventListener('resize', fitStage);
     fitStage();
@@ -1850,6 +2125,7 @@
     }
 
     goTo(current);
+    requestAnimationFrame(() => document.body.classList.add('transitions-ready'));
 
     document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
     document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));

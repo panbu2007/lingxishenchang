@@ -1,7 +1,7 @@
 import asyncio
 import base64
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -125,11 +125,13 @@ class NeteaseClient:
         self.sync_task: asyncio.Task | None = None
         self.on_update: Callable[[], None] = lambda: None
         self.on_synced: Callable[[], Awaitable[None]] | None = None
+        self.excluded_urls: Collection[str] = ()
         self.last_error: str | None = None
 
     def status(self) -> dict:
+        synced = sum(1 for tracks in self.catalog.values() for t in tracks if t.url not in self.excluded_urls)
         return {"mode": self.mode, "nickname": self.nickname, "vip": self.vip,
-                "synced_tracks": sum(map(len, self.catalog.values())),
+                "synced_tracks": synced,
                 "syncing": bool(self.sync_task and not self.sync_task.done()), "last_error": self.last_error}
 
     def _authenticate(self, session, profile: dict | None):

@@ -383,16 +383,40 @@ def test_remote_can_use_weather_as_context_for_an_explicit_song_request():
 
 
 def test_whisper_outros_are_no_speech_but_explicit_song_title_is_preserved(tmp_path):
-    outros = ["欢迎收听。", "感謝收聽", "謝謝觀看！", "感谢观看", "字幕由某某工作室提供",
-              "请不吝点赞、订阅、转发及打赏支持本频道", "欢迎收听！感谢收听！"]
-    transcripts = iter([*outros, "放首《欢迎收听》"])
+    from backend.voice.asr_tts import ASR_PROMPT, CLOUD_HOTWORDS, HOTWORDS
+
+    outros = [
+        "欢迎收听。", "感謝收聽", "謝謝觀看！", "感谢观看", "字幕由某某工作室提供",
+        "请不吝点赞、订阅、转发及打赏支持本频道", "欢迎收听！感谢收听！",
+        "本期视频就分享到这里了,欢迎订阅我的频道哦!",
+        "本期視頻就分享到這裡了，歡迎訂閱我的頻道哦！",
+        "今天的视频就先到这里啦，我们下期再见！",
+        "喜欢的话记得点赞订阅收藏哦！",
+        CLOUD_HOTWORDS,
+        HOTWORDS,
+        ASR_PROMPT,
+        "播放、暂停、下一首",
+        "邓紫棋、林俊杰、孙燕姿、李荣浩",
+        "RnB、说唱、民谣、爵士",
+    ]
+    valid = [
+        ("放首《欢迎收听》", "欢迎收听"),
+        ("现在临时放首《江南》", "江南"),
+        ("来一首适合夜晚的歌", None),
+    ]
+    transcripts = iter([*outros, *(item[0] for item in valid)])
     stages = []
 
     def gateway(request):
         stages.append(request.url.path)
         if request.url.path.endswith("/transcriptions"):
             return httpx.Response(200, json={"text": next(transcripts)})
-        return reply({"intent": "ONE_SHOT_PLAY", "track": "欢迎收听"})
+        content = json.loads(request.content)["messages"][-1]["content"]
+        if "欢迎收听" in content:
+            return reply({"intent": "ONE_SHOT_PLAY", "track": "欢迎收听"})
+        if "江南" in content:
+            return reply({"intent": "ONE_SHOT_PLAY", "track": "江南", "profile": "upbeat_pop"})
+        return reply({"intent": "ONE_SHOT_PLAY", "profile": "folk_acoustic"})
 
     app = create_app(Settings(LLM_API_KEY="mock", ASR_MODEL="whisper-1"), hardware=False,
                      memory_path=tmp_path / "memory.json", http_transport=httpx.MockTransport(gateway))
@@ -402,5 +426,6 @@ def test_whisper_outros_are_no_speech_but_explicit_song_title_is_preserved(tmp_p
             assert client.post("/api/voice/transcribe", files=clip).json() == {
                 "status": "no_speech", "reason": "empty_transcript", "text": "", "route": None}
         assert stages == ["/v1/audio/transcriptions"] * len(outros)
-        result = client.post("/api/voice/transcribe", files=clip).json()
-        assert result["status"] == "ok" and result["route"]["track"] == "欢迎收听"
+        for _, expected_track in valid:
+            result = client.post("/api/voice/transcribe", files=clip).json()
+            assert result["status"] == "ok" and result["route"]["track"] == expected_track

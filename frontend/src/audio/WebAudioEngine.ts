@@ -1,4 +1,5 @@
 import type { AmbientId, AudioCommand, Chime, Library, Profile, Snapshot, Spectrum, Track } from "../contracts";
+import { clampGateDb, dbToRms, DEFAULT_GATE_DB } from "./SpeechSegment";
 import pcmWorkletUrl from "./pcm.worklet.js?url&no-inline";
 
 type Voice = { gain: GainNode; stop: () => void; media?: HTMLAudioElement; setPaused?: (paused: boolean) => void };
@@ -36,6 +37,7 @@ export class WebAudioEngine {
   private conversationOnset?: number;
   private conversationUntil = 0;
   private conversation = false;
+  private voiceGateRms = dbToRms(DEFAULT_GATE_DB);
   private keepAliveOsc?: OscillatorNode;
   private keepAliveGain?: GainNode;
   private keepAliveTimer = 0;
@@ -90,7 +92,8 @@ export class WebAudioEngine {
     // A suspended context can already own the graph. The first gesture resumes that same graph.
     void this.unlock().catch(() => {});
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false,
+      // Disable AGC so distance attenuation is preserved instead of amplifying far-field chatter.
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false,
     });
     let input: MediaStreamAudioSourceNode | undefined;
     let node: AudioWorkletNode | undefined;
@@ -461,10 +464,14 @@ export class WebAudioEngine {
     this.mixMusic(0.25);
   }
 
+  setVoiceGateDb(minDb: number) {
+    this.voiceGateRms = dbToRms(clampGateDb(minDb));
+  }
+
   // Quiet mode shares the active input. Closing or gating the microphone also closes this meter.
   private updateConversation(rms: number) {
     const now = this.ctx!.currentTime;
-    if (rms > 0.045 && !this.feedbackSounding) {
+    if (rms > Math.max(0.006, this.voiceGateRms) && !this.feedbackSounding) {
       this.conversationOnset ??= now;
       if (this.conversation || now - this.conversationOnset >= 0.14) this.conversationUntil = now + 0.55;
     } else this.conversationOnset = undefined;

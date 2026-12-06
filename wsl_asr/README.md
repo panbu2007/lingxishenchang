@@ -1,12 +1,16 @@
 # SynapBox 本地语音转写
 
-在项目根目录打开 Windows PowerShell 并运行以下命令。
+日常开发在项目根目录打开 Windows PowerShell，运行以下命令。
 
 ```powershell
-.\start_wsl_asr.ps1
+.\start_dev.ps1
 ```
 
-脚本会检查监听端口，在 WSL2 的 `Ubuntu-22.04` 中准备依赖与模型，然后在前台启动服务。看到 `ASR ready` 后，可在另一个 PowerShell 窗口检查服务或上传录音。按 Ctrl+C 退出并释放显存。
+当模型链包含本地节点、`LOCAL_ASR_BASE` 指向本机时，脚本会并行启动 WSL 转写、Windows 后端和前端，日志显示在同一个窗口。启动时会复用已健康的本地 ASR。按 Ctrl+C 会回收本次启动的服务，单独启动的 ASR 可继续使用。如果本地服务启动失败，主站可继续使用配置的云端回退链。
+
+在 CUDA 模式下，服务会用合成波形预热短音频及带热词的多段音频，看到 `ASR ready` 即可说第一句。控制台在慢脑开始解析时显示转写文本，指令处理完成后显示最终识别结果。
+
+如需单独运行 ASR，可执行 `.\start_wsl_asr.ps1`。可在另一窗口检查服务或上传录音。
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8001/health
@@ -23,7 +27,9 @@ wsl.exe -d Ubuntu-22.04 -- bash wsl_asr/setup_wsl.sh
 
 脚本使用 `/home/pb/.local/bin/uv` 和 Python 3.11。虚拟环境位于 `/home/pb/.cache/synapbox-qwen3-asr/.venv`，权重位于 `/home/pb/.cache/huggingface/synapbox/Qwen/Qwen3-ASR-0.6B`。默认从 ModelScope 下载。设置 `HF_ENDPOINT=https://hf-mirror.com` 可选择 Hugging Face 镜像，也可用 `QWEN_ASR_SOURCE` 显式选择 `modelscope` 或 `huggingface`。完整的本地快照可直接复用。音频由 PyAV 在内存中解码和重采样。
 
-PowerShell 启动脚本会将 `HF_ENDPOINT`、`QWEN_ASR_SOURCE`、`QWEN_ASR_MODEL`、`QWEN_ASR_HOST`、`QWEN_ASR_PORT` 传给 WSL。默认监听 `127.0.0.1:8001`。修改端口时，同步更新 Windows 后端的 `LOCAL_ASR_BASE`。
+已有环境会先导入所需依赖。导入成功且权重已缓存时可离线启动。需要重新同步依赖时，可运行 `wsl.exe -d Ubuntu-22.04 -- bash wsl_asr/setup_wsl.sh --sync`。
+
+两个 PowerShell 启动脚本均支持 `HF_ENDPOINT`、`QWEN_ASR_SOURCE`、`QWEN_ASR_MODEL`。一键启动取 `LOCAL_ASR_BASE` 的本机端口，默认监听 `127.0.0.1:8001`。单独启动时可用 `QWEN_ASR_HOST`、`QWEN_ASR_PORT` 指定监听地址，并同步更新 Windows 后端的 `LOCAL_ASR_BASE`。
 
 ## 后端配置
 

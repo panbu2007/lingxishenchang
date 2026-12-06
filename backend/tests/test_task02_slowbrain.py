@@ -116,6 +116,7 @@ def test_explicit_light_scope_keeps_other_conditions(rig):
 @pytest.mark.parametrize("end", ["TRACK_FINISHED", "TRACK_SKIPPED_EARLY", "tap", "下一首"])
 def test_one_shot_ends_once_and_uses_current_context(rig, end):
     machine, _ = rig
+    asyncio.run(machine.handle(s.ModeSwitch(payload=s.ModePayload(mode=s.TransitionMode.PROD_MODE))))
     before = persisted(machine)["synapses"]
     decision = say(machine, "现在放首江南听听")
     state = machine.state
@@ -136,6 +137,30 @@ def test_one_shot_ends_once_and_uses_current_context(rig, end):
     assert state.working_memory == s.WorkingMemoryState()
     assert state.current_profile == "lofi_beats" and state.playback_revision == revision + 1
     assert persisted(machine)["synapses"] == before
+
+
+def test_slow_song_request_expires_when_demo_leaves_and_returns_to_scene(rig, monkeypatch):
+    machine, _ = rig
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(text, on_fallback):
+        started.set()
+        await release.wait()
+        return local_route(text)
+
+    monkeypatch.setattr(machine.router, "route", delayed)
+
+    async def run():
+        task = asyncio.create_task(machine.utterance("现在放首江南听听"))
+        await asyncio.wait_for(started.wait(), 2)
+        machine.confirm(s.Activity.GAMING)
+        machine.confirm(s.Activity.STUDY)
+        revision = machine.state.playback_revision
+        release.set()
+        assert (await task).intent == Intent.ONE_SHOT_PLAY
+        assert machine.state.playback_revision == revision and not machine.state.working_memory.active
+
+    asyncio.run(run())
 
 
 def test_file_matching_count_and_contextual_history(rig, paths):

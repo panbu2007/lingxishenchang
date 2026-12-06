@@ -107,15 +107,15 @@ def test_empty_audio_skips_both_remote_calls(make_app):
         assert result["status"] == "no_speech" and result["route"] is None
 
 
-@pytest.mark.parametrize(("sample_width", "sample"), [(2, b"\0\0"), (1, b"\x80")])
+@pytest.mark.parametrize(("sample_width", "sample"), [(2, b"\0\0"), (1, b"\x80"), (2, b"\x18\x00\xe8\xff")])
 def test_digital_silence_skips_asr_and_cannot_trigger_playback(make_app, sample_width, sample):
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as clip:
         clip.setparams((1, sample_width, 16000, 0, "NONE", "PCM"))
-        clip.writeframes(sample * 16000)
+        clip.writeframes(sample * (16000 // (len(sample) // sample_width)))
 
     def unexpected_request(request):
-        pytest.fail("全静音 PCM 不应触发转写或播控路由")
+        pytest.fail("全静音或微弱底噪 PCM 不应触发转写或播控路由")
 
     with TestClient(make_app(unexpected_request, ASR_FALLBACK_MODELS="whisper-1,gemini-2.5-flash")) as client:
         result = client.post("/api/voice/transcribe", files={"file": ("silent.wav", buffer.getvalue(), "audio/wav")}).json()
@@ -401,3 +401,59 @@ def test_netease_sessions_and_stream_bypass_environment_proxy(make_app, monkeypa
         upstream = client.app.state.netease_cdn
         assert upstream.trust_env is False
         assert client.portal.call(upstream.get, "https://cdn.invalid/track").content == b"range"
+
+
+def _pcm_clip(frames_spec: list[tuple[int, int]]) -> bytes:
+    import struct
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as clip:
+        clip.setparams((1, 2, 16000, 0, "NONE", "PCM"))
+        for amplitude, count in frames_spec:
+            clip.writeframes(struct.pack("<h", amplitude) * count)
+    return buffer.getvalue()
+
+
+def test_db_gate_filters_distant_voice_and_transient_spike_before_asr(make_app):
+    # -38 dBFS distant voice (~412/32768) plus a single 20 ms transient click (~4100/32768 = -18 dBFS)
+    distant = _pcm_clip([(412, 320 * 18), (4100, 320), (412, 320 * 10)])
+
+    def unexpected_request(request):
+        pytest.fail("低于分贝门限的远场语音不应调用 ASR 网关")
+
+    with TestClient(make_app(unexpected_request)) as client:
+        result = client.post(
+            "/api/voice/transcribe",
+            data={"min_db": "-28"},
+            files={"file": ("speech.wav", distant, "audio/wav")},
+        ).json()
+        assert result == {"status": "no_speech", "reason": "empty_transcript", "text": "", "route": None}
+
+
+def test_db_gate_passes_sustained_near_field_voice_and_respects_env_default(make_app, tmp_path):
+    # -20 dBFS near-field speech (~3277/32768) for 160 ms surrounded by quiet pre/post roll
+    near_field = _pcm_clip([(200, 320 * 8), (3277, 320 * 8), (200, 320 * 10)])
+    calls = []
+
+    def gateway(request):
+        calls.append(json.loads(request.content)["model"])
+        content = json.loads(request.content)["messages"][-1]["content"]
+        if isinstance(content, list):
+            return completion("小点声")
+        return completion('{"intent":"PLAYBACK_CONTROL","action":"VOLUME_DOWN"}')
+
+    with TestClient(make_app(gateway, ASR_MIN_DB=-28)) as client:
+        quiet = _pcm_clip([(400, 320 * 20)])
+        dropped = client.post("/api/voice/transcribe", files={"file": ("quiet.wav", quiet, "audio/wav")}).json()
+        assert dropped["status"] == "no_speech" and calls == []
+
+        passed = client.post(
+            "/api/voice/transcribe",
+            data={"min_db": "-28"},
+            files={"file": ("near.wav", near_field, "audio/wav")},
+        ).json()
+        assert passed["status"] == "ok" and passed["text"] == "小点声"
+        assert calls == ["qwen3-omni-flash", "gpt-4.1"]
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("ASR_MIN_DB=\n", encoding="utf-8")
+    assert Settings.load(env_file).ASR_MIN_DB is None

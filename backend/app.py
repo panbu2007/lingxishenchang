@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx
-from fastapi import FastAPI, Query, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Form, Query, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -29,11 +29,16 @@ class Hub:
     def __init__(self):
         self.clients: set[asyncio.Queue] = set()
         self.logs: deque[str] = deque(maxlen=32)
+        self.last_feed_reset: str | None = None
 
     def broadcast(self, message: s.ServerMessage) -> None:
         wire = message.model_dump_json(by_alias=True)
         if isinstance(message, s.BrainLog):
-            self.logs.append(wire)
+            if message.payload.feed_reset_id is not None:
+                self.logs.clear()
+                self.last_feed_reset = wire
+            else:
+                self.logs.append(wire)
         for queue in self.clients.copy():
             if queue.full():
                 self.clients.remove(queue)
@@ -61,7 +66,7 @@ def create_app(settings: Settings | None = None, *, library_dir: Path = ROOT / "
     async def lifespan(app: FastAPI):
         hub = Hub()
         netease = netease_client or NeteaseClient(settings, memory_path.parent)
-        library = LibraryScanner(library_dir, netease.catalog)
+        library = LibraryScanner(library_dir, netease.catalog, removed_path=memory_path.parent / "removed_tracks.json")
         memory = Hippocampus(DATA_DIR / "innate_priors.json", memory_path, settings.DEFAULT_TRANSITION_MODE)
         machine = StateMachine(settings, library, memory, hub.broadcast, http_transport, netease)
         netease.on_update = machine.refresh_library
@@ -133,20 +138,25 @@ def create_app(settings: Settings | None = None, *, library_dir: Path = ROOT / "
                                  media_type="multipart/x-mixed-replace; boundary=frame", headers=headers)
 
     @app.post("/api/voice/transcribe")
-    async def voice_input(file: UploadFile):
+    async def voice_input(
+        file: UploadFile,
+        min_db: Annotated[float | None, Form(ge=-90, le=0)] = None,
+        pair_gesture: Annotated[bool, Form()] = True,
+    ):
         machine = app.state.machine
         if not settings.asr_enabled():
             return {"status": "browser_fallback", "reason": "no_api_key", "text": "", "route": None}
-        pairing, activity, revision = machine.vision.capture(), machine.state.activity, machine.prior_revision
-        player_revision = machine.player_input_revision
+        pairing = machine.vision.capture() if pair_gesture else None
+        activity, revision = machine.state.activity, machine.prior_revision
+        player_revision, scene_revision = machine.player_input_revision, machine.demo_scene_revision
         try:
-            text = await transcribe(settings, file, http_transport)
+            text = await transcribe(settings, file, http_transport, min_db=min_db)
         except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, TypeError, KeyError, IndexError):
             machine.log("SLOW_BRAIN", "语音转写暂不可用 · 切换浏览器识别或文本输入")
             return {"status": "browser_fallback", "reason": "asr_unavailable", "text": "", "route": None}
         if not text:
             return {"status": "no_speech", "reason": "empty_transcript", "text": "", "route": None}
-        route = await machine.route_utterance(text, activity, pairing, revision, player_revision)
+        route = await machine.route_utterance(text, activity, pairing, revision, player_revision, scene_revision)
         return {"status": "ok", "text": text, "route": route}
 
     @app.get("/api/voice/tts")
@@ -168,6 +178,20 @@ def create_app(settings: Settings | None = None, *, library_dir: Path = ROOT / "
         machine.log("FAST_BRAIN", "已重新扫描本地曲库")
         return library
 
+    @app.post("/api/library/remove", response_model=s.AudioLibrary)
+    async def remove_library_track(payload: s.RemoveTrackPayload):
+        machine = app.state.machine
+        machine.remove_track(payload.track_url)
+        machine.snapshot()
+        return machine.library.library
+
+    @app.post("/api/library/restore", response_model=s.AudioLibrary)
+    async def restore_library_tracks(payload: s.RestoreTracksPayload = s.RestoreTracksPayload()):
+        machine = app.state.machine
+        machine.restore_tracks(payload.track_url)
+        machine.snapshot()
+        return machine.library.library
+
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):
         try:
@@ -179,6 +203,8 @@ def create_app(settings: Settings | None = None, *, library_dir: Path = ROOT / "
         # Register and seed synchronously so no live transition can slip past the handshake.
         hub.clients.add(queue)
         queue.put_nowait(s.SnapshotMessage(payload=machine.current_snapshot()).model_dump_json(by_alias=True))
+        if hub.last_feed_reset is not None:
+            queue.put_nowait(hub.last_feed_reset)
         for item in hub.logs:
             queue.put_nowait(item)
 
@@ -195,9 +221,10 @@ def create_app(settings: Settings | None = None, *, library_dir: Path = ROOT / "
                     machine.log("FAST_BRAIN", f"消息校验失败 · {error['loc']} {error['type']}")
                     continue
                 if isinstance(message, s.UserUtterance) and (machine.router.remote_enabled or app.state.netease.enabled):
+                    pairing = machine.vision.capture() if message.payload.pair_gesture else None
                     app.state.utterances.put_nowait((message.payload.text.strip(), machine.state.activity,
-                                                     machine.vision.capture(), machine.prior_revision,
-                                                     machine.player_input_revision))
+                                                     pairing, machine.prior_revision,
+                                                     machine.player_input_revision, machine.demo_scene_revision))
                 else:
                     await machine.handle(message)
 

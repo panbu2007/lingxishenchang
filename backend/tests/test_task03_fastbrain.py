@@ -357,8 +357,10 @@ def test_event_vision_memory_jpeg_dwell_and_next_track(rig_factory, tmp_path, mo
     assert [p.name for p in tmp_path.iterdir()] == ["hippocampus.json"]
 
 
-@pytest.mark.parametrize("mode,cooldown", [(s.TransitionMode.DEMO_MODE, 4.), (s.TransitionMode.PROD_MODE, 15.)])
-def test_motion_settles_once_and_all_sources_share_cooldown(rig_factory, mode, cooldown):
+@pytest.mark.parametrize("mode,settle_frames,cooldown", [
+    (s.TransitionMode.DEMO_MODE, 3, 1.0), (s.TransitionMode.PROD_MODE, 7, 15.0),
+])
+def test_motion_settles_once_and_all_sources_share_cooldown(rig_factory, mode, settle_frames, cooldown):
     calls = []
     def provider(request):
         calls.append(vision_image(request))
@@ -373,14 +375,15 @@ def test_motion_settles_once_and_all_sources_share_cooldown(rig_factory, mode, c
         first = rig.clock[0]
         rig.image = rig.image + 90
         rig.frame()
-        assert m.state.candidate_activity is None
-        rig.frames(7)
+        assert m.state.candidate_activity == ("GAMING" if mode == s.TransitionMode.DEMO_MODE else None)
+        rig.frames(settle_frames - 1)
+        assert vision.motion.moving and not vision.pending_scene
+        rig.frame()
         assert vision.pending_scene and len(calls) == 1
         rig.clock[0] = first + cooldown - 0.01
         m.tick()
         assert vision.scene_job is None
-        rig.clock[0] += 0.01
-        rig.frame()
+        rig.clock[0] = first + cooldown
         m.tick()
         await vision.scene_job
         assert len(calls) == 2
@@ -388,6 +391,153 @@ def test_motion_settles_once_and_all_sources_share_cooldown(rig_factory, mode, c
         rig.frames(10)
         m.tick()
         assert vision.scene_job is None
+    asyncio.run(run())
+
+
+def test_desk_change_and_manual_capture_survive_busy_automatic_recognition(rig_factory):
+    started, release = asyncio.Event(), asyncio.Event()
+    images = []
+
+    async def provider(request):
+        images.append(vision_image(request))
+        if len(images) == 1:
+            started.set()
+            await release.wait()
+            return reply({"activity": "RELAX", "confidence": 0.9})
+        return reply({"activity": "CODING", "confidence": 0.95})
+
+    rig, messages = rig_factory(provider)
+    m, vision = rig.machine, rig.machine.vision
+
+    async def run():
+        rig.frame()
+        rig.image = rig.image.copy()
+        rig.image[180:300, 240:400] = 205  # 6.25% of the desk, no head or wrist movement.
+        rig.frames(4)
+        auto = vision.scene_job
+        assert auto is not None
+        await asyncio.wait_for(started.wait(), 2)
+        rig.image = np.full_like(rig.image, 141)
+        rig.frame()
+        await m.handle(s.SceneCapture())
+        assert vision.motion.moving and vision.scene_job is auto and m.state.vlm_manual_status == "queued"
+        rig.image = np.full_like(rig.image, 149)
+        rig.frames(4)
+        for _ in range(5):
+            vision.request_scene("ESP32 注意力")
+        release.set()
+        await auto
+        assert len(images) == 1 and m.state.candidate_activity == "RELAX"
+        assert "RELAX 90%" in m.state.vlm_last_result and m.state.vlm_status == "ready"
+
+        rig.clock[0] += 1
+        m.tick()
+        assert m.state.vlm_manual_status == "analyzing"
+        await vision.scene_job
+        assert np.all(images[1] == 141) and m.state.vlm_manual_status == "idle"
+        assert m.state.candidate_activity == "CODING" and "手动抽帧 #2" in m.state.vlm_last_result
+        rig.clock[0] += 0.5
+        m.tick()
+        assert m.state.activity == "CODING" and vision.scene_job is None
+        rig.clock[0] += 0.5
+        m.tick()
+        await vision.scene_job
+        assert len(images) == 3 and np.all(images[2] == 149) and not vision.pending_scene
+        logs = [msg["payload"]["message"] for msg in messages if msg["type"] == "BRAIN_LOG"]
+        for index in range(1, 4):
+            assert sum(f"抽帧 #{index} ·" in log for log in logs) == 2
+
+    asyncio.run(run())
+
+
+def test_typing_motion_does_not_discard_completed_office_recognition(rig_factory):
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def provider(request):
+        started.set()
+        await release.wait()
+        return reply({"activity": "CODING", "confidence": 0.95})
+
+    rig, _ = rig_factory(provider)
+    m = rig.machine
+
+    async def run():
+        rig.frame()
+        rig.hand[:, 0] += 100
+        rig.frame()
+        assert m.vision.motion.moving
+        await m.handle(s.SceneCapture())
+        task = m.vision.scene_job
+        assert task is not None
+        await asyncio.wait_for(started.wait(), 2)
+        rig.frames(3)
+        rig.hand[:, 0] -= 100
+        rig.frame()
+        assert m.vision.scene_job is task
+        release.set()
+        await task
+        assert m.state.candidate_activity == "CODING"
+        rig.frames(3)
+        rig.hand[:, 0] += 100
+        rig.frame()
+        rig.clock[0] += 0.5
+        m.tick()
+        assert m.state.activity == "CODING"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("requested_profile", ["upbeat_pop", "epic_battle"])
+def test_demo_gaming_then_none_confirms_once_and_replaces_song_request(rig_factory, requested_profile):
+    outcomes = iter(["GAMING", "NONE", "NONE"])
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def provider(request):
+        activity = next(outcomes)
+        if activity == "GAMING":
+            started.set()
+            await release.wait()
+        return reply({"activity": activity, "confidence": 0.95})
+
+    rig, messages = rig_factory(provider)
+    m, vision = rig.machine, rig.machine.vision
+
+    async def run():
+        await m.handle(s.PlayTrack(payload=s.PlayTrackPayload(profile=requested_profile)))
+        m.confirm(s.Activity.STUDY)
+        assert m.state.working_memory.active and m.state.current_profile == requested_profile
+        request_revision = m.state.playback_revision
+        rig.frame()
+        vision.request_scene("ESP32 注意力")
+        first = vision.scene_job
+        await asyncio.wait_for(started.wait(), 2)
+        rig.clock[0] += 5
+        rig.image = rig.image + 80
+        rig.frames(4)
+        await m.handle(s.SceneCapture())
+        release.set()
+        await first
+        assert m.state.candidate_activity == "GAMING"
+        since = m.gate.since
+        m.tick()
+        await vision.scene_job  # A newer manual frame returns NONE during the dwell.
+        assert m.state.candidate_activity == "GAMING" and m.gate.since == since
+        rig.clock[0] += 0.49
+        m.tick()
+        assert m.state.activity == "STUDY"
+        rig.clock[0] += 0.02
+        m.tick()
+        assert m.state.activity == "GAMING" and m.state.playing and m.state.current_profile == "epic_battle"
+        assert not m.state.working_memory.active and not m.memory.state.working_memory.active
+        assert not m.temporary_playback and m.state.playback_revision == request_revision + 1
+        rig.clock[0] += 1
+        await m.handle(s.SceneCapture())
+        await vision.scene_job
+        assert m.state.activity == "GAMING" and "维持 GAMING" in m.state.vlm_last_result
+        assert sum(msg["payload"].get("message") == "活动稳态已确认 · GAMING" for msg in messages) == 1
+        assert any(msg["payload"].get("command") == "CROSSFADE_TO" and msg["payload"]["profile"] == "epic_battle"
+                   for msg in messages)
+
     asyncio.run(run())
 
 
@@ -408,16 +558,18 @@ def test_inflight_scene_survives_pause_and_is_discarded_on_camera_off(rig_factor
     async def run():
         m.play(True)
         rig.frame()
-        m.vision.request_scene("手动")
+        m.vision.request_scene("ESP32 注意力")
         task = m.vision.scene_job
         await started.wait()
         m.play(False)
         assert m.vision.scene_job is task and m.vision.live
         m.vision.request_scene("手动")
+        assert m.state.vlm_manual_status == "queued"
         if switch_camera_off:
             m.vision.configure(False)
             m.vision.configure(True)
             rig.frame()
+            assert m.state.vlm_manual_status == "idle" and m.vision.manual_frame is None
         released.set()
         await task
         assert m.state.candidate_activity == (None if switch_camera_off else "RELAX")
@@ -435,6 +587,7 @@ def test_bad_vision_result_does_not_change_scene(rig_factory, bad):
         rig.machine.vision.request_scene("手动")
         await rig.machine.vision.scene_job
         assert rig.machine.state.vlm_status == "unavailable" and rig.machine.state.candidate_activity is None
+        assert "模型回复格式异常" in rig.machine.state.vlm_last_result
     asyncio.run(run())
 
 

@@ -48,7 +48,7 @@ def test_health_and_state(client):
     assert client.get("/api/health").json()["status"] == "ok"
     raw = client.get("/api/state").json()
     state = SystemStateSnapshot.model_validate(raw)
-    assert state.dwell_seconds == 3.5
+    assert state.dwell_seconds == 0.5
     assert len(state.synapses) == 5 and raw["synapses"][0]["from"] == "STUDY"
     assert state.oled_driver_mode == "SPI_7PIN" and not state.serial_connected
     assert len(state.oled_state.spectrum) == 6
@@ -119,6 +119,39 @@ def test_mode_queue_reset_persistence(client, paths):
         assert restarted.get("/api/state").json()["mode"] == "PROD_MODE"
 
 
+def test_reset_clears_event_feed_for_open_and_reconnecting_clients(client):
+    with client.websocket_connect("/ws") as first, client.websocket_connect("/ws") as second:
+        for ws in (first, second):
+            until(ws, "BRAIN_LOG", lambda p: "曲库扫描完成" in p["message"])
+        send(first, "RESET_PRIORS")
+        reset = until(first, "BRAIN_LOG", lambda p: p.get("feed_reset_id"))
+        assert until(second, "BRAIN_LOG", lambda p: p.get("feed_reset_id")) == reset
+        send(second, "MODE_SWITCH", mode="PROD_MODE")
+        for ws in (first, second):
+            new_log = until(ws, "BRAIN_LOG")
+            assert "PROD_MODE" in new_log["message"]
+
+    with client.websocket_connect("/ws") as returning:
+        until(returning)
+        assert returning.receive_json()["payload"] == reset
+        assert returning.receive_json()["payload"] == new_log
+        send(returning, "RESET_PRIORS")
+        second_reset = until(returning, "BRAIN_LOG", lambda p: p.get("feed_reset_id"))
+        assert second_reset["feed_reset_id"] != reset["feed_reset_id"]
+
+    # An offline tab can miss both the reset and more events than the replay buffer holds.
+    def fill_replay():
+        for i in range(40):
+            client.app.state.machine.log("FAST_BRAIN", f"新事件 {i}")
+
+    client.portal.call(fill_replay)
+    with client.websocket_connect("/ws") as returning:
+        until(returning)
+        assert returning.receive_json()["payload"] == second_reset
+        assert [returning.receive_json()["payload"]["message"] for _ in range(32)] == [
+            f"新事件 {i}" for i in range(8, 40)]
+
+
 def test_invalid_frame_is_recoverable(client):
     with client.websocket_connect("/ws") as ws:
         until(ws)
@@ -174,7 +207,7 @@ def test_candidate_dwell_and_disconnect(client, monkeypatch):
         send(ws, "MOCK_INJECT", candidate_activity="RELAX")
         state = until(ws)
         assert state["candidate_activity"] == "RELAX" and state["activity"] == "STUDY"
-        now[0] += 4
+        now[0] += 0.5
         state = until(ws, predicate=lambda p: p["activity"] == "RELAX")
         assert state["candidate_activity"] is None
     with client.websocket_connect("/ws") as ws:

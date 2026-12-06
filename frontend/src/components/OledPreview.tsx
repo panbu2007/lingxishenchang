@@ -145,29 +145,27 @@ export default function OledPreview({ state, revision }: { state: Oled; revision
       const face = activeTaffy(snapshot.taffy);
       const clip = taffyClips.get(face) ?? taffyClips.get("standby")!;
       const index = frames ? frameAt(clip, time - faceStarted.current) : -1;
-      const layout = snapshot.playing ? "playing" : face === "standby" ? "standby" : "full";
+      const layout: TaffyLayout = face === "standby" ? "standby" : "playing";
       const frameChanged = frames != null && (index !== lastFrame || lastLayout !== layout);
       if (frames && frameChanged) {
         decodeTaffy(frames, index, image, layout);
         lastFrame = index;
         lastLayout = layout;
       }
-      if (frameChanged || (layout !== "full" && time - lastDraw >= 38)) {
+      if (frameChanged || time - lastDraw >= 38) {
         if (frames) {
           ctx.putImageData(image, 0, 0);
         } else {
           ctx.fillStyle = BLACK;
           ctx.fillRect(0, 0, 128, 64);
         }
-        if (layout !== "full") {
-          const text = ((snapshot.playing ? snapshot.title : snapshot.toast) || snapshot.title || snapshot.toast || "灵犀声场").slice(0, 96);
-          if (label !== text || (font && !strip)) {
-            label = text;
-            labelStarted = time;
-            strip = font ? bitmapTitle(font, text) : undefined;
-          }
-          drawPanel(ctx, snapshot, time, text, strip, time - labelStarted);
+        const text = ((snapshot.playing ? snapshot.title : snapshot.toast) || snapshot.title || snapshot.toast || "灵犀声场").slice(0, 96);
+        if (label !== text || (font && !strip)) {
+          label = text;
+          labelStarted = time;
+          strip = font ? bitmapTitle(font, text) : undefined;
         }
+        drawPanel(ctx, snapshot, time, text, strip, time - labelStarted);
         lastDraw = time;
       }
       handle = requestAnimationFrame(render);

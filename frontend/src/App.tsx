@@ -7,6 +7,11 @@ import SynapseGraph from "./components/SynapseGraph";
 import Player from "./components/Player";
 import { EventFeed, Injection, TaffyControls } from "./components/Inspector";
 
+const transitionModes = [
+  { mode: "DEMO_MODE", label: "Demo 档", dwellSeconds: 0.5 },
+  { mode: "PROD_MODE", label: "日常档", dwellSeconds: 35 },
+] as const;
+
 function LocalClock() {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -27,13 +32,13 @@ export default function App() {
   const timing = remaining != null && remaining > 0;
   const demo = state?.mode === "DEMO_MODE";
   const inject = (payload: Mock) => send({ type: "MOCK_INJECT", payload });
-  const submit = useCallback(async (text: string) => {
+  const submit = useCallback(async (text: string, pairGesture = true) => {
     try {
       await engine.unlock();
     } catch {
       setNotice("本机音频输出未就绪");
     }
-    return send({ type: "USER_UTTERANCE_TEXT", payload: { text } });
+    return send({ type: "USER_UTTERANCE_TEXT", payload: { text, pair_gesture: pairGesture } });
   }, [engine, send, setNotice]);
   return (
     <div className="app-shell">
@@ -68,18 +73,18 @@ export default function App() {
           <div className="global-actions">
             <button className="focus-toggle" disabled={!online} aria-pressed={timing}
               title={timing ? "取消专注计时" : demo ? "开始 15 秒专注演示" : "开始 25 分钟专注"}
-              onClick={() => void submit(timing ? "取消专注计时" : demo ? "专注15秒后提醒我休息" : "专注25分钟后提醒我休息")}>
+              onClick={() => void submit(timing ? "取消专注计时" : demo ? "专注15秒后提醒我休息" : "专注25分钟后提醒我休息", false)}>
               <Timer size={14} />{timing ? "取消专注" : "专注钟"}
             </button>
             <div className="mode-group" aria-label="稳态驻留档位">
-              {(["DEMO_MODE", "PROD_MODE"] as const).map((mode, i) => (
+              {transitionModes.map(({ mode, label, dwellSeconds }) => (
                 <button
                   key={mode}
                   aria-pressed={state?.mode === mode}
                   disabled={!online}
                   onClick={() => send({ type: "MODE_SWITCH", payload: { mode } })}
                 >
-                  {i ? "日常档" : "Demo 档"} <small>{i ? "35s" : "3.5s"}</small>
+                  {label} <small>{state?.mode === mode ? state.dwell_seconds : dwellSeconds}s</small>
                 </button>
               ))}
             </div>

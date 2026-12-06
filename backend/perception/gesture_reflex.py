@@ -14,6 +14,8 @@ MAX_FRAME_GAP = 0.35
 MATCH_THRESHOLD = 0.92
 NEAR_LIPS = 0.90
 Z_DAMPING = 0.25
+MAX_HOLD_TILT = 0.22
+MAX_MATCH_TILT = 0.49
 COOLDOWN = 2.5
 EPS = 1e-7
 
@@ -22,6 +24,23 @@ def cosine(left, right) -> float:
     a, b = np.asarray(left), np.asarray(right)
     denom = np.linalg.norm(a) * np.linalg.norm(b)
     return float(np.clip(np.dot(a, b) / denom, -1, 1)) if denom > EPS else 0.0
+
+
+def pose_similarity(left, right, max_tilt: float = MAX_MATCH_TILT) -> float:
+    a, b = np.asarray(left, dtype=float), np.asarray(right, dtype=float)
+    denom = np.linalg.norm(a) * np.linalg.norm(b)
+    if denom <= EPS:
+        return 0.0
+    if len(a) != 66 or len(b) != 66 or max_tilt <= 0:
+        return float(np.clip(np.dot(a, b) / denom, -1, 1))
+    ax, ay, az = a[0:63:3], a[1:63:3], a[2:63:3]
+    bx, by, bz = b[0:63:3], b[1:63:3], b[2:63:3]
+    dot_xy = float(ax @ bx + ay @ by)
+    cross_xy = float(ax @ by - ay @ bx)
+    theta = (float(np.clip(np.arctan2(cross_xy, dot_xy), -max_tilt, max_tilt))
+             if abs(dot_xy) + abs(cross_xy) > EPS else 0.0)
+    xy_aligned = dot_xy * np.cos(theta) + cross_xy * np.sin(theta)
+    return float(np.clip((xy_aligned + float(az @ bz + a[63:] @ b[63:])) / denom, -1, 1))
 
 
 def finger_extension(hand: np.ndarray) -> np.ndarray:
@@ -49,7 +68,8 @@ def hand_signature(hand: np.ndarray | None, face: np.ndarray | None) -> Pose | N
     if (hand is None or hand.shape != (21, 3) or face is None
             or face.ndim != 2 or len(face) <= 263 or face.shape[1] < 2):
         return None
-    palm = np.linalg.norm(hand[0] - hand[9])
+    palm_delta = hand[0] - hand[9]
+    palm = float(np.hypot(np.linalg.norm(palm_delta[:2]), palm_delta[2] * Z_DAMPING))
     eyes = np.linalg.norm(face[33, :2] - face[263, :2])
     if min(palm, eyes) < EPS or not np.isfinite([palm, eyes]).all():
         return None
@@ -106,8 +126,8 @@ class HeldGesture:
         if len(item.pose_vector) != 66 or item.lip_distance_range is None:
             return False
         return ((self.distances[1] < NEAR_LIPS) == (item.lip_distance_range[1] < NEAR_LIPS)
-                and finger_difference(self.fingers, item) < 0.16
-                and cosine(self.vector, template_vector(item)) > MATCH_THRESHOLD)
+                and finger_difference(self.fingers, item) < 0.18
+                and pose_similarity(self.vector, template_vector(item)) > MATCH_THRESHOLD)
 
     def bind(self, action: ReflexAction, text: str) -> GestureReflexItem:
         index, *others = self.fingers[-4:]
@@ -129,10 +149,10 @@ def compatible(pose: Pose, item: GestureReflexItem) -> bool:
         return False
     difference = finger_difference(pose.fingers, item)
     if item.lip_distance_range is None:
-        return difference <= 0.17
+        return difference <= 0.20
     low, high = item.lip_distance_range
     if high < NEAR_LIPS:
-        return difference <= 0.17 and low - 0.25 <= pose.lip_dist <= high + 0.30
+        return difference <= 0.20 and low - 0.25 <= pose.lip_dist <= high + 0.30
     return difference <= 0.22 and pose.lip_dist >= 0.65
 
 
@@ -167,10 +187,11 @@ class GestureReflex:
             self.frames.popleft()
         if now - self.crop_time > WINDOW_SECONDS:
             self.crop = None
+        prev = self.frames[-1].pose if self.frames and consecutive else None
         anchor = self.anchor
         stable = (consecutive and pose is not None and anchor is not None
-                  and cosine(pose.vector, anchor.vector) > 0.965
-                  and np.max(np.abs(pose.fingers - anchor.fingers)) < 0.18
+                  and pose_similarity(pose.vector, anchor.vector, MAX_HOLD_TILT) > 0.955
+                  and np.max(np.abs(pose.fingers - anchor.fingers)) < 0.20
                   and abs(pose.lip_dist - anchor.lip_dist) < (0.35 if anchor.lip_dist < NEAR_LIPS else 1.1))
         if not stable:
             self.run += 1
@@ -187,13 +208,17 @@ class GestureReflex:
             for item in refs:
                 if len(item.pose_vector) != 66:
                     continue
-                score = cosine(pose.vector, template_vector(item))
+                score = pose_similarity(pose.vector, template_vector(item))
                 if score > self.score and compatible(pose, item):
                     self.score, winner = score, item
         if winner is None or self.score <= MATCH_THRESHOLD or now - self.last_fire < COOLDOWN:
             self.winner, self.hits = None, 0
             return None
-        self.hits = self.hits + 1 if stable and self.winner == winner.id else 1
+        steady_step = (prev is not None
+                       and pose_similarity(pose.vector, prev.vector, MAX_HOLD_TILT) > 0.955
+                       and np.max(np.abs(pose.fingers - prev.fingers)) < 0.20
+                       and abs(pose.lip_dist - prev.lip_dist) < (0.35 if prev.lip_dist < NEAR_LIPS else 1.1))
+        self.hits = self.hits + 1 if steady_step and self.winner == winner.id else 1
         self.winner = winner.id
         if self.hits < HOLD_FRAMES:
             return None

@@ -146,6 +146,7 @@ export interface Library {
   profiles: Profile[];
   ambient: Ambient[];
   ambient_tracks: Track[];
+  removed_tracks?: Track[];
 }
 export interface Snapshot {
   mode: Mode;
@@ -169,6 +170,8 @@ export interface Snapshot {
   hand_stability?: number;
   reflex_match_score?: number;
   vlm_status?: string;
+  vlm_manual_status?: "idle" | "queued" | "analyzing";
+  vlm_last_result?: string | null;
   encoder_press_revision?: number;
   esp32: Telemetry;
   serial_connected: boolean;
@@ -210,6 +213,7 @@ export interface Log {
   brain: Brain;
   timestamp: string;
   message: string;
+  feed_reset_id?: string;
 }
 export interface AudioCommand {
   command:
@@ -243,6 +247,8 @@ export type ClientMessage =
   | { type: "SPECTRUM_FRAME"; payload: { spectrum: Spectrum } }
   | { type: "SET_PLAYING"; payload: { playing: boolean }; request_id: string }
   | { type: "PLAY_TRACK"; payload: { profile: ProfileId; track_url?: string | null } }
+  | { type: "REMOVE_TRACK"; payload: { track_url: string } }
+  | { type: "RESTORE_TRACKS"; payload: { track_url?: string | null } }
   | {
       type: "TRACK_EVENT";
       payload: {
@@ -251,4 +257,4 @@ export type ClientMessage =
         playback_revision?: number;
       };
     }
-  | { type: "USER_UTTERANCE_TEXT"; payload: { text: string } };
+  | { type: "USER_UTTERANCE_TEXT"; payload: { text: string; pair_gesture?: boolean } };

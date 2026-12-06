@@ -10,7 +10,7 @@ import {
   Sun,
   ScanFace,
 } from "lucide-react";
-import { cues, type ClientMessage, type Snapshot } from "../contracts";
+import { activityNames, cues, type ClientMessage, type Snapshot } from "../contracts";
 import OledPreview, { activeTaffy } from "./OledPreview";
 import { taffyClips } from "./TaffyFrames";
 
@@ -53,10 +53,13 @@ interface Props {
 }
 
 const vlmStatus: Record<string, string> = {
-  no_key: "未配置视觉 API", idle: "等待事件", analyzing: "识别中", ready: "已识别",
+  no_key: "未配置视觉 API", idle: "等待事件", analyzing: "自动识别中", ready: "已识别",
   cooldown: "抽帧冷却中", waiting: "等待画面稳定", unavailable: "识别暂不可用",
   low_confidence: "置信度偏低 · 已忽略", holding: "有人在位 · 维持稳态",
+  superseded: "画面已改变",
 };
+
+const captureLabels = { idle: "立即远程抽帧识别", queued: "手动抽帧已排队", analyzing: "正在识别手动抽帧" };
 
 function CameraView({ state, online, send }: Props) {
   const stream = online && state.camera_active;
@@ -64,6 +67,8 @@ function CameraView({ state, online, send }: Props) {
   const cameraLabel = `${state.camera_requested ? "关闭" : "打开"}${cameraName}`;
   const stability = state.hand_stability ?? 0;
   const status = state.vlm_status ?? "no_key";
+  const manual = state.vlm_manual_status;
+  const captureBusy = manual ? manual !== "idle" : status === "analyzing" || status === "cooldown";
   return (
     <section className="panel perception">
       <header className="panel-head">
@@ -128,9 +133,12 @@ function CameraView({ state, online, send }: Props) {
       <div className="vision-metrics">
         <label>手势定格稳定度 <progress max={1} value={stability} /> <b>{Math.round(stability * 100)}%</b></label>
         <div><span>反射匹配 {Math.round((state.reflex_match_score ?? 0) * 100)}%</span>
-          <span role="status">{vlmStatus[status] ?? status}</span></div>
-        <button disabled={!stream || status === "no_key" || status === "analyzing" || status === "cooldown"}
-          onClick={() => send({ type: "SCENE_CAPTURE", payload: {} })}>立即远程抽帧识别</button>
+          <span role="status">{manual === "analyzing" ? "手动识别中" : vlmStatus[status] ?? status}</span></div>
+        <div><span>当前场景 · <strong>{activityNames[state.activity]}</strong></span>
+          {state.candidate_activity && <span>确认中 · {activityNames[state.candidate_activity]}</span>}</div>
+        <button disabled={!stream || status === "no_key" || captureBusy}
+          onClick={() => send({ type: "SCENE_CAPTURE", payload: {} })}>{captureLabels[manual ?? "idle"]}</button>
+        {state.vlm_last_result && <span aria-live="polite">最近结果 · {state.vlm_last_result}</span>}
       </div>
       <div className="channel-foot">
         <span>

@@ -39,7 +39,7 @@ class GazeGate:
                 center = ((left + right) * 0.5 + eyes) * 0.5
                 self.yaw = float((nose - center) @ across / width_sq)
                 self.pitch = float((nose - brow) @ down / height_sq)
-        self.frontal = self.yaw is not None and abs(self.yaw) <= 0.17 and 0.40 <= self.pitch <= 0.67
+        self.frontal = self.yaw is not None and abs(self.yaw) <= 0.34 and 0.32 <= self.pitch <= 0.76
         self.enter = self.enter + 1 if self.frontal else 0
         self.leave = 0 if self.frontal else self.leave + 1
         if self.enter >= 4:
@@ -87,7 +87,8 @@ def landmark_detector():
 
     with ExitStack() as stack:
         stack.enter_context(_resources())
-        hands = stack.enter_context(CpuHands(max_num_hands=1, model_complexity=0))
+        hands = stack.enter_context(CpuHands(
+            max_num_hands=1, model_complexity=0, min_detection_confidence=0.45, min_tracking_confidence=0.40))
         face = stack.enter_context(mp.solutions.face_mesh.FaceMesh(max_num_faces=1, refine_landmarks=False))
         parallel = stack.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="FaceMesh"))
 
@@ -99,7 +100,7 @@ def landmark_detector():
 
         def detect(frame):
             height, width = frame.shape[:2]
-            scale = min(1.0, 320 / max(height, width))
+            scale = min(1.0, 480 / max(height, width))
             small = cv2.resize(frame, (max(1, round(width * scale)), max(1, round(height * scale))),
                                interpolation=cv2.INTER_AREA)
             rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
@@ -113,7 +114,7 @@ def landmark_detector():
 
 def overlay(frame, face, hand, gaze: GazeGate) -> bytes:
     canvas = frame.copy()
-    color = (141, 239, 170) if gaze.frontal else (68, 174, 252)
+    color = (141, 239, 170) if gaze.active else (68, 174, 252)
     if face is not None:
         x, y, w, h = cv2.boundingRect(face[:, :2].astype(np.float32))
         for cx, sx in ((x, 1), (x + w, -1)):
@@ -283,7 +284,7 @@ class FastVision:
                     last_preview = now
                 seq += 1
                 sample = VisionSample(now, seq, frame, face, hand, gate.active, gate.frontal, gate.yaw, gate.pitch,
-                                      hand_signature(hand, face) if gate.frontal else None, preview)
+                                      hand_signature(hand, face) if gate.active else None, preview)
                 with self.condition:
                     if generation != self.generation or self.closing:
                         return

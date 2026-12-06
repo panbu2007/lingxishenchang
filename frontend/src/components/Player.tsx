@@ -35,7 +35,7 @@ export default function Player({ state, library, engine, audioEnabled, localOutp
   const [scanning, setScanning] = useState(false);
   const activationOnly = useRef(false);
   const profile = library?.profiles.find((p) => p.id === state.current_profile);
-  const utter = (text: string) => send({ type: "USER_UTTERANCE_TEXT", payload: { text } });
+  const utter = (text: string) => send({ type: "USER_UTTERANCE_TEXT", payload: { text, pair_gesture: false } });
   const withAudio = async (action: () => void) => {
     try {
       await engine.unlock();
@@ -88,6 +88,14 @@ export default function Player({ state, library, engine, audioEnabled, localOutp
     setAudition(false);
     send({ type: "PLAY_TRACK", payload: { profile, track_url: track?.url ?? null } });
     if (!engine.enabled) void engine.unlock().catch(() => warn("本机音频输出未就绪，请重新点击播放"));
+  };
+  const removeTrack = (item: Track) => {
+    if (send({ type: "REMOVE_TRACK", payload: { track_url: item.url } }))
+      warn(`已移出曲库 · ${item.title}`);
+  };
+  const restoreTracks = (trackUrl?: string) => {
+    if (send({ type: "RESTORE_TRACKS", payload: trackUrl ? { track_url: trackUrl } : {} }))
+      warn(trackUrl ? "已恢复曲目至曲库" : "已恢复全部已移出曲目");
   };
   return (
     <section className="panel player">
@@ -214,7 +222,8 @@ export default function Player({ state, library, engine, audioEnabled, localOutp
         </button>
       </div>
       <LibraryDrawer state={state} library={library} online={online} ambientLayer={ambientLayer}
-        sourceFor={sourceFor} playTrack={playTrack} toggleAmbient={toggleAmbient} />
+        sourceFor={sourceFor} playTrack={playTrack} removeTrack={removeTrack}
+        restoreTracks={restoreTracks} toggleAmbient={toggleAmbient} />
     </section>
   );
 }

@@ -38,7 +38,7 @@ export function EventFeed({
   engine,
 }: {
   logs: Log[];
-  submit: (text: string) => Promise<boolean>;
+  submit: (text: string, pairGesture?: boolean) => Promise<boolean>;
   online: boolean;
   state: Snapshot;
   engine: WebAudioEngine;
@@ -85,12 +85,12 @@ export function EventFeed({
         ))}
         {!visible.length && <p className="empty-line">等待通道事件</p>}
       </div>
-      <VoiceInput online={online} state={state} engine={engine} submit={submit} />
+      <VoiceInput online={online} state={state} engine={engine} submit={submit} logs={logs} />
       <details className="script-drawer">
         <summary>游园会核心剧本</summary>
         <div className="script-chips">
           {scripts.map((script) => <button type="button" disabled={!online} key={script}
-            onClick={() => void submit(script)}>{script}</button>)}
+            onClick={() => void submit(script, false)}>{script}</button>)}
         </div>
       </details>
     </section>

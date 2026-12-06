@@ -11,6 +11,8 @@ backend/data/.hippocampus-*.tmp
 backend/data/netease_session.json
 backend/data/netease_cache.json
 backend/data/.netease-*.tmp
+backend/data/removed_tracks.json
+backend/data/.removed-*.tmp
 .collab/
 audio_library/**/*.mp3
 audio_library/**/*.wav

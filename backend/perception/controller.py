@@ -5,16 +5,22 @@ from time import perf_counter
 from typing import TYPE_CHECKING
 
 import httpx
+import numpy as np
 
 from .. import schemas as s
 from ..brain.llm_router import Intent, RouteDecision
 from ..config import Settings
 from .fast_vision import FastVision, VisionSample
 from .gesture_reflex import MATCH_THRESHOLD, GestureReflex, HeldGesture
-from .scene_gate import MIN_SCENE_CONFIDENCE, GestureName, RemoteVision, SceneMotion, SceneResult
+from .scene_gate import (
+    MIN_SCENE_CONFIDENCE, GestureName, RemoteVision, SceneMotion, SceneResult, VisionFailure,
+    scene_view, view_changed,
+)
 
 if TYPE_CHECKING:
     from ..core.state_machine import StateMachine
+
+AUTO_RESULT_PAUSE_SECONDS = 1.0
 
 
 @dataclass
@@ -40,7 +46,10 @@ class VisionController:
         self.scene_job: asyncio.Task | None = None
         self.names: set[asyncio.Task] = set()
         self.training_revision = 0
-        self.pending_scene = False
+        self.pending_scene: str | None = None
+        self.manual_frame: tuple[np.ndarray, bool] | None = None
+        self.last_scene_reply = float("-inf")
+        self.scene_request_count = 0
         self.state.vlm_status = "idle" if self.remote.enabled else "no_key"
 
     @property
@@ -68,7 +77,11 @@ class VisionController:
             self.scene_job = None
         if self.machine.gate.from_camera:
             self.machine.candidate(None)
-        self.pending_scene = False
+        self.pending_scene = None
+        self.manual_frame = None
+        self.last_scene_reply = float("-inf")
+        self.state.vlm_manual_status = "idle"
+        self.state.vlm_last_result = None
 
     def clear_training(self):
         self.training_revision += 1
@@ -110,7 +123,7 @@ class VisionController:
             return
         state = self.state
         first = self.latest is None
-        consecutive = first or sample.seq == self.latest.seq + 1
+        consecutive = first or sample.seq > self.latest.seq
         self.latest = sample
         state.camera_active = state.camera_available = True
         state.camera_status = "live"
@@ -119,7 +132,7 @@ class VisionController:
         if gaze_changed:
             self.machine.gaze(sample.gaze_active)
         crop = sample.gesture_crop() if self.remote.enabled and sample.pose is not None else None
-        hit = self.reflex.observe(sample.pose, gaze=sample.frontal and sample.gaze_active, now=sample.time,
+        hit = self.reflex.observe(sample.pose, gaze=sample.gaze_active, now=sample.time,
                                   refs=state.reflexes, crop=crop, consecutive=consecutive)
         state.hand_stability, state.reflex_match_score = self.reflex.stability, self.reflex.score
         if hit:
@@ -127,13 +140,24 @@ class VisionController:
         if sample.preview:
             self.preview, self.preview_seq = sample.preview, sample.seq
             self.notify_stream()
-        motion = self.motion.update(sample.frame, sample.face, sample.hand)
+        motion = self.motion.update(sample.frame, sample.face, sample.hand, state.mode)
+        gate = self.machine.gate
+        if gate.from_camera:
+            empty = gate.candidate == s.Activity.EMPTY
+            if ((motion == "moving" and (state.mode == s.TransitionMode.PROD_MODE or empty))
+                    or (empty and self._has_local_person(sample))):
+                self.machine.log("FAST_BRAIN", f"在位或姿态发生变化 · 已撤回候选 {gate.candidate}")
+                self.machine.candidate(None)
         if motion == "moving":
-            self.reset_scene()
-            state.vlm_status = "idle" if self.remote.enabled else "no_key"
+            if self.pending_scene in ("姿态稳定", "画面更新"):
+                self.pending_scene = None
+            if not self.scene_job and self.remote.enabled:
+                state.vlm_status = "waiting"
         elif motion == "settled" and self.reflex.score <= MATCH_THRESHOLD:
             # A known gesture settling in a new position is handled by the local reflex.
             self.request_scene("姿态稳定")
+        elif motion == "settled" and state.vlm_status == "waiting" and not self.pending_scene:
+            state.vlm_status = "idle"
         if first or hit or gaze_changed or sample.time - self.last_snapshot >= 0.12:
             self.last_snapshot = sample.time
             self.machine.snapshot()
@@ -142,18 +166,38 @@ class VisionController:
         sample = self.latest
         if not self.live or sample is None or not self.remote.enabled:
             return
-        gate = self.machine.gate
-        if self.motion.moving or self.scene_job or not gate.reserve(self.state.mode):
-            # A burst coalesces into the next stable frame. Manual clicks respect cooldown too.
-            if source != "手动":
-                self.pending_scene = True
-            if not self.scene_job:
-                self.state.vlm_status = "waiting" if self.motion.moving else "cooldown"
+        if source == "手动":
+            if self.state.vlm_manual_status == "idle":
+                self.manual_frame = (sample.frame, self._has_local_person(sample))
+                self.state.vlm_manual_status = "queued"
+                self.pending_scene = None  # This click already covers older automatic events.
+        else:
+            self.pending_scene = source
+        self._dispatch_scene()
+
+    def _dispatch_scene(self):
+        if self.scene_job or (self.manual_frame is None and not self.pending_scene):
             return
-        self.pending_scene = False
+        if self.manual_frame is None and self.motion.moving:
+            self.state.vlm_status = "waiting"
+            return
+        if self.manual_frame is None and perf_counter() - self.last_scene_reply < AUTO_RESULT_PAUSE_SECONDS:
+            return
+        if not self.machine.gate.reserve(self.state.mode):
+            self.state.vlm_status = "cooldown"
+            return
+        if self.manual_frame is not None:
+            frame, present = self.manual_frame
+            self.manual_frame = None
+            source = "手动"
+            self.state.vlm_manual_status = "analyzing"
+        else:
+            source = self.pending_scene
+            self.pending_scene = None
+            frame, present = self.latest.frame, self._has_local_person(self.latest)
         self.state.vlm_status = "analyzing"
         self.scene_job = asyncio.create_task(
-            self._classify(sample.frame, self.camera.generation, source, local_person=self._has_local_person(sample)))
+            self._classify(frame, self.camera.generation, source, local_person=present))
 
     def _has_local_person(self, sample: VisionSample | None) -> bool:
         if self.state.serial_connected and self.state.esp32.presence is True:
@@ -167,19 +211,24 @@ class VisionController:
         face_x = sample.face[:, 0]
         return float(face_x.max() - face_x.min()) / max(1, sample.frame.shape[1]) >= 0.08
 
-    def _observe_scene(self, result: SceneResult, source: str, *, present: bool) -> None:
+    def _observe_scene(self, result: SceneResult, message: str, *, present: bool) -> str:
         activity = result.activity
-        message = f"{source}抽帧 · {activity} {result.confidence:.0%}"
         if result.confidence < MIN_SCENE_CONFIDENCE:
             self.state.vlm_status = "low_confidence"
+            message += " · 低于置信门槛，已忽略"
         elif activity == "NONE" or (activity == s.Activity.EMPTY and present):
             if activity == s.Activity.EMPTY:
                 message += " · 本地检测到有人，已拦截 EMPTY，按 NONE 处理"
-            if self.state.activity == s.Activity.EMPTY:
+            candidate = self.machine.gate.candidate
+            if (self.state.mode == s.TransitionMode.DEMO_MODE and self.machine.gate.from_camera
+                    and candidate not in (None, s.Activity.EMPTY)):
+                self.state.vlm_status = "ready"
+                message += f" · 未见新动作，继续确认 {candidate}"
+            elif self.state.activity == s.Activity.EMPTY:
                 target = self.machine.last_active_activity
                 self.machine.candidate(target, from_camera=True)
                 self.state.vlm_status = "ready"
-                message += f" · 有人回到主位置，等待驻留恢复 {target}"
+                message += f" · 有人回到主位置，已提交恢复 {target}"
             else:
                 if self.machine.gate.from_camera:
                     self.machine.candidate(None)
@@ -188,25 +237,50 @@ class VisionController:
         else:
             self.machine.candidate(activity, from_camera=True)
             self.state.vlm_status = "ready"
-        self.machine.log("SLOW_BRAIN", message)
+            message += " · 已提交新候选" if self.machine.gate.from_camera else " · 与当前场景一致"
+        return message
 
     async def _classify(self, frame, generation, source, *, local_person: bool = False):
+        self.scene_request_count += 1
+        request = f"{source}抽帧 #{self.scene_request_count}"
+        started = perf_counter()
+        self.machine.log("SLOW_BRAIN", f"{request} · 发起 VLM 请求")
+        self.machine.snapshot()
         try:
             result = await self.remote.infer(frame)
             if not self.live or self.camera.generation != generation or self.scene_job is not asyncio.current_task():
                 return
+            self.last_scene_reply = perf_counter()
+            elapsed = f"{self.last_scene_reply - started:.2f} 秒"
             if isinstance(result, SceneResult):
-                self._observe_scene(result, source, present=local_person or self._has_local_person(self.latest))
+                message = f"{request} · {result.activity} {result.confidence:.0%} · {elapsed}"
+                # Demo treats each completed classification as an activity event. The next
+                # capture can update it even if the user kept moving during inference.
+                if (self.state.mode == s.TransitionMode.PROD_MODE and isinstance(frame, np.ndarray)
+                        and self.latest is not None and self.latest.frame is not frame
+                        and view_changed(scene_view(frame), scene_view(self.latest.frame), self.state.mode)):
+                    self.state.vlm_status = "superseded"
+                    message += " · 画面已改变，跳过这张旧帧"
+                    if self.manual_frame is None and not self.pending_scene and self.reflex.score <= MATCH_THRESHOLD:
+                        self.pending_scene = "画面更新"
+                else:
+                    message = self._observe_scene(result, message, present=local_person or self._has_local_person(self.latest))
             else:
                 self.state.vlm_status = "unavailable"
-            self.machine.snapshot()
+                reason = result.reason if isinstance(result, VisionFailure) else "未取得有效识别结果"
+                message = f"{request} · {reason} · {elapsed}"
+            self.state.vlm_last_result = message
+            self.machine.log("SLOW_BRAIN", message)
         finally:
             if self.scene_job is asyncio.current_task():
                 self.scene_job = None
+                if source == "手动":
+                    self.state.vlm_manual_status = "idle"
+                self.machine.snapshot()
 
     def tick(self):
-        if self.pending_scene and not self.scene_job and not self.motion.moving and self.machine.gate.ready(self.state.mode):
-            self.request_scene("门控事件")
+        if self.pending_scene or self.manual_frame is not None:
+            self._dispatch_scene()
         elif self.state.vlm_status == "cooldown" and self.machine.gate.ready(self.state.mode):
             self.state.vlm_status = "idle"
             self.machine.snapshot()
